@@ -8,7 +8,7 @@
     "description": "",
     "main": "server.js",
     "scripts": {
-        "test": "jest",
+        "test": "node --test \"util/**/*.test.js\"",
         "cy:run": "npx cypress run",
         "cy:open": "npx cypress open",
         "lint": "oxlint",

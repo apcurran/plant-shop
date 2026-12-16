@@ -1,3 +1,5 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
 import { calcOrderTotal } from "../calc-order-total.js";
 
 describe("calcOrderTotal", () => {
@@ -21,6 +23,6 @@ describe("calcOrderTotal", () => {
             },
         ];
 
-        expect(calcOrderTotal(sampleItemsArr)).toBe(65);
+        assert.equal(calcOrderTotal(sampleItemsArr), 65);
     });
 });
