@@ -1,7 +1,8 @@
 import Joi from "joi";
 
 // reusable base rules (without .required() hardcoded)
-const emailRule = Joi.string().trim().email().max(100);
+// lowercased to match the case-sensitive UNIQUE constraint on app_user.email
+const emailRule = Joi.string().trim().lowercase().email().max(100);
 const passwordRule = Joi.string().trim().min(6).max(50);
 
 const signupSchema = Joi.object({
