@@ -9,6 +9,7 @@
     "main": "server.js",
     "scripts": {
         "test": "node --test \"util/**/*.test.js\"",
+        "test:db": "node --env-file-if-exists=.env --test \"db/**/*.test.js\"",
         "cy:run": "npx cypress run",
         "cy:open": "npx cypress open",
         "lint": "oxlint",
