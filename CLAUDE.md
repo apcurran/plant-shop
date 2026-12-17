@@ -1,7 +1,7 @@
 # Plant Shop (Evergreen)
 
 Full-stack e-commerce plant shop. Express API at repo root, React SPA in `client/`.
-Express serves the built client (`client/build`) in production (Heroku).
+Express serves the built client (`client/build`) in production (Dokku).
 
 ## Structure
 
