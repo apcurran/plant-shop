@@ -27,7 +27,7 @@ CREATE TABLE app_user(
     user_id SERIAL PRIMARY KEY,
     first_name VARCHAR(50),
     last_name VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR,
     is_admin BOOLEAN
 );
