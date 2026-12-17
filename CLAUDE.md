@@ -28,8 +28,7 @@ Client (`cd client`): `npm start` · `npm test` · `npm run build`
 
 ## Linting and formatting
 
-- After making code changes, run `npx oxlint --fix`, then run `npx oxfmt`.
-- Before finishing, run `npx oxlint --deny-warnings --format=agent`.
+Formatting and lint fixes run automatically via hooks after each edit; don't run oxlint/oxfmt manually or hand-format code.
 
 ## Conventions
 
