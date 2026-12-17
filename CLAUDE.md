@@ -32,6 +32,7 @@ Client (`cd client`): `npm start` · `npm test` · `npm run build`
 - kebab-case filenames on server; PascalCase component files on client
 - Annotate Express handlers with JSDoc types (`import("express").Request`, etc.)
 - Validation errors and multer/invalid-upload errors return 400
+- Always prefix package installs with `sfw` (e.g. `sfw npm i express`, `sfw npm install`, `sfw npm ci`). Never run a bare `npm install`/`npm i`, in root or `client/`.
 
 ## Planned migrations (tentative)
 
