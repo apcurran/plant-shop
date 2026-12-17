@@ -26,6 +26,11 @@ Express serves the built client (`client/build`) in production (Dokku).
 Root: `npm run dev` · `npm test` · `npm run lint` · `npm run fmt` · `npm run cy:run`
 Client (`cd client`): `npm start` · `npm test` · `npm run build`
 
+## Linting and formatting
+
+- After making code changes, run `npx oxlint --fix`, then run `npx oxfmt`.
+- Before finishing, run `npx oxlint --deny-warnings --format=agent`.
+
 ## Conventions
 
 - ESM with explicit `.js` extensions in imports
