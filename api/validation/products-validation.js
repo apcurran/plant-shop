@@ -10,13 +10,23 @@ const priceRule = z
     .transform((n) => Math.round(n * 100) / 100)
     .pipe(z.number().positive());
 
-export const createProductSchema = z.strictObject({
-    title: textRule,
-    description: textRule,
-    category: textRule,
-    productExtraInfo: z.string().min(1), // Stringified array of data
-    imgAltText: textRule,
-});
+/**
+ * A JSON string (multipart form field) parsed, then validated by `schema`.
+ * @template {z.ZodType} T
+ * @param {T} schema
+ */
+const jsonString = (schema) =>
+    z
+        .string()
+        .transform((str, ctx) => {
+            try {
+                return JSON.parse(str);
+            } catch {
+                ctx.addIssue({ code: "custom", message: "Invalid JSON" });
+                return z.NEVER;
+            }
+        })
+        .pipe(schema);
 
 export const postExtraInfoArraySchema = z
     .array(
@@ -26,15 +36,6 @@ export const postExtraInfoArraySchema = z
         }),
     )
     .min(1);
-
-export const updateProductSchema = z.strictObject({
-    title: textRule.optional(),
-    description: textRule.optional(),
-    category: textRule.optional(),
-    productExtraInfo: z.string().min(1).optional(), // Stringified array of data
-    productImg: z.string().min(1).optional(), // Possible 'null' str val
-    imgAltText: textRule.optional(),
-});
 
 export const patchExtraInfoArraySchema = z
     .array(
@@ -46,22 +47,29 @@ export const patchExtraInfoArraySchema = z
     )
     .min(1);
 
+export const createProductSchema = z.strictObject({
+    title: textRule,
+    description: textRule,
+    category: textRule,
+    productExtraInfo: jsonString(postExtraInfoArraySchema),
+    imgAltText: textRule,
+});
+
+export const updateProductSchema = z.strictObject({
+    title: textRule.optional(),
+    description: textRule.optional(),
+    category: textRule.optional(),
+    productExtraInfo: jsonString(patchExtraInfoArraySchema).optional(),
+    productImg: z.string().min(1).optional(), // Possible 'null' str val
+    imgAltText: textRule.optional(),
+});
+
 /** @param {unknown} data */
 export function postProductValidation(data) {
     return createProductSchema.parse(data);
 }
 
 /** @param {unknown} data */
-export function postProductExtraInfoValidation(data) {
-    return postExtraInfoArraySchema.parse(data);
-}
-
-/** @param {unknown} data */
 export function patchProductValidation(data) {
     return updateProductSchema.parse(data);
-}
-
-/** @param {unknown} data */
-export function patchProductExtraInfoValidation(data) {
-    return patchExtraInfoArraySchema.parse(data);
 }

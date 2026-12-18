@@ -1,9 +1,7 @@
 import { db } from "../../db/index.js";
 import {
     postProductValidation,
-    postProductExtraInfoValidation,
     patchProductValidation,
-    patchProductExtraInfoValidation,
 } from "../validation/products-validation.js";
 import { streamUploadToCloudinary } from "../../util/stream-upload-to-cloudinary.js";
 
@@ -152,24 +150,9 @@ export async function postProduct(req, res, next) {
                 .json({ error: "Product image is required." });
         }
 
-        // validate form fields data first
-        const { title, description, category, imgAltText } =
+        // validate form fields (productExtraInfo JSON is parsed by the schema)
+        const { title, description, category, imgAltText, productExtraInfo } =
             postProductValidation(req.body);
-        // parse JSON str
-        /** @type {unknown} */
-        let rawProductExtraInfo;
-
-        try {
-            rawProductExtraInfo = JSON.parse(req.body.productExtraInfo);
-        } catch {
-            return res
-                .status(400)
-                .json({ error: "Invalid productExtraInfo format." });
-        }
-
-        // validate parsed extraInfo array items
-        const productExtraInfo =
-            postProductExtraInfoValidation(rawProductExtraInfo);
 
         // run Cloudinary upload
         const uploadedProductImgData = await streamUploadToCloudinary(
@@ -241,27 +224,14 @@ export async function patchProduct(req, res, next) {
     const imgFile = req.file ?? null;
 
     try {
-        const { title, description, category, imgAltText } =
-            patchProductValidation(req.body);
-
-        // parse & validate extra info if given
-        let productExtraInfo = [];
-
-        if (req.body.productExtraInfo) {
-            /** @type {unknown} */
-            let rawProductExtraInfo;
-
-            try {
-                rawProductExtraInfo = JSON.parse(req.body.productExtraInfo);
-            } catch {
-                return res
-                    .status(400)
-                    .json({ error: "Invalid productExtraInfo JSON." });
-            }
-
-            productExtraInfo =
-                patchProductExtraInfoValidation(rawProductExtraInfo);
-        }
+        // productExtraInfo JSON (optional) is parsed by the schema
+        const {
+            title,
+            description,
+            category,
+            imgAltText,
+            productExtraInfo = [],
+        } = patchProductValidation(req.body);
 
         // only upload img after successful validation
         const uploadedProductImgData = imgFile
