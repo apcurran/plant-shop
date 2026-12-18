@@ -8,7 +8,7 @@ Express serves the built client (`client/build`) in production (Dokku).
 - `server.js` — Express entry (helmet, rate limiting, routers, static client)
 - `api/routes/` → `api/controllers/` → `db/` — routes stay thin; logic lives in controllers
 - `api/middleware/` — `verify-auth`, `verify-admin` (JWT)
-- `api/validation/` — request schemas per resource (currently Joi)
+- `api/validation/` — request schemas per resource (Zod v4: `z.strictObject`, sync `parse`; `ZodError` → 400 via `format-validation-error.js`)
 - `db/` — pg-promise instance (`index.js`), `db-schema.sql`, seed script; raw SQL, no ORM
 - `util/` — helpers (Cloudinary upload, email, order totals, Stripe line items); tests in `util/__test__/`
 - `client/src/` — `components/{layout,pages}/` (one folder per component with co-located `.css` and `.test.jsx`), `stores/` (Zustand), `utils/`
@@ -16,7 +16,7 @@ Express serves the built client (`client/build`) in production (Dokku).
 
 ## Stack
 
-- **Server:** Node 24 (ESM), Express 5, pg-promise (PostgreSQL), Joi, JWT + bcrypt, multer + Cloudinary, Stripe, Nodemailer, helmet, express-rate-limit
+- **Server:** Node 24 (ESM), Express 5, pg-promise (PostgreSQL), Zod, JWT + bcrypt, multer + Cloudinary, Stripe, Nodemailer, helmet, express-rate-limit
 - **Client:** React 19, Vite, React Router 7, Zustand, Cloudinary React
 - **Testing:** `node:test` (server utils), Vitest + Testing Library (client), Cypress (e2e)
 - **Tooling:** oxlint, oxfmt (4-space indent, 80 cols). JS is type-checked via JSDoc (`tsconfig.json` with `checkJs`)
@@ -40,5 +40,4 @@ Formatting and lint fixes run automatically via hooks after each edit; don't run
 
 ## Planned migrations (tentative)
 
-- **Joi → Zod** for validation. Write new schemas so they port easily; don't migrate unless asked.
 - **JavaScript → TypeScript** for the Express server. Keep JSDoc types accurate in the meantime.

@@ -82,7 +82,6 @@ app.use((err, req, res, next) => {
     }
 
     if (
-        err.isJoi ||
         err instanceof multer.MulterError ||
         err.message === "Only JPEG, PNG, WebP, and AVIF images are allowed."
     ) {
