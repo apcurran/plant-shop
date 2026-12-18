@@ -1,7 +1,8 @@
-// Characterization tests: pin current validation behavior so the Joi -> Zod
-// port can be checked against it. Assertions avoid exact error messages.
+// Characterization tests: pin validation behavior (carried over from the
+// Joi -> Zod port). Assertions avoid exact error messages.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 import {
     signupValidation,
     loginValidation,
@@ -17,17 +18,24 @@ const validSignup = {
 };
 
 describe("signupValidation", () => {
-    test("accepts valid input and returns it", async () => {
-        assert.deepEqual(await signupValidation(validSignup), validSignup);
+    test("accepts valid input and returns it", () => {
+        assert.deepEqual(signupValidation(validSignup), validSignup);
     });
 
-    test("accepts optional adminPassword", async () => {
+    test("rejects with a ZodError (mapped to 400 by server.js)", () => {
+        assert.throws(
+            () => signupValidation({ ...validSignup, email: "nope" }),
+            z.ZodError,
+        );
+    });
+
+    test("accepts optional adminPassword", () => {
         const data = { ...validSignup, adminPassword: "admin-pass" };
-        assert.deepEqual(await signupValidation(data), data);
+        assert.deepEqual(signupValidation(data), data);
     });
 
-    test("trims string fields", async () => {
-        const result = await signupValidation({
+    test("trims string fields", () => {
+        const result = signupValidation({
             ...validSignup,
             firstName: "  Ada  ",
             lastName: " Lovelace ",
@@ -38,8 +46,8 @@ describe("signupValidation", () => {
         assert.equal(result.password, "secret123");
     });
 
-    test("lowercases and trims email", async () => {
-        const result = await signupValidation({
+    test("lowercases and trims email", () => {
+        const result = signupValidation({
             ...validSignup,
             email: "  Ada@Example.COM ",
         });
@@ -47,92 +55,92 @@ describe("signupValidation", () => {
     });
 
     for (const field of ["firstName", "lastName", "email", "password"]) {
-        test(`rejects missing ${field}`, async () => {
+        test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...data } = validSignup;
-            await assert.rejects(signupValidation(data));
+            assert.throws(() => signupValidation(data));
         });
 
-        test(`rejects empty ${field}`, async () => {
-            await assert.rejects(
+        test(`rejects empty ${field}`, () => {
+            assert.throws(() =>
                 signupValidation({ ...validSignup, [field]: "" }),
             );
         });
 
-        test(`rejects whitespace-only ${field}`, async () => {
-            await assert.rejects(
+        test(`rejects whitespace-only ${field}`, () => {
+            assert.throws(() =>
                 signupValidation({ ...validSignup, [field]: "   " }),
             );
         });
 
-        test(`rejects null ${field}`, async () => {
-            await assert.rejects(
+        test(`rejects null ${field}`, () => {
+            assert.throws(() =>
                 signupValidation({ ...validSignup, [field]: null }),
             );
         });
     }
 
-    test("rejects names over 50 chars", async () => {
-        await assert.rejects(
+    test("rejects names over 50 chars", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, firstName: "a".repeat(51) }),
         );
-        await assert.rejects(
+        assert.throws(() =>
             signupValidation({ ...validSignup, lastName: "a".repeat(51) }),
         );
     });
 
-    test("accepts names of exactly 50 chars", async () => {
-        await signupValidation({ ...validSignup, firstName: "a".repeat(50) });
+    test("accepts names of exactly 50 chars", () => {
+        signupValidation({ ...validSignup, firstName: "a".repeat(50) });
     });
 
-    test("rejects malformed emails", async () => {
+    test("rejects malformed emails", () => {
         for (const email of ["not-an-email", "a@", "@b.com", "a b@c.com"]) {
-            await assert.rejects(
-                signupValidation({ ...validSignup, email }),
+            assert.throws(
+                () => signupValidation({ ...validSignup, email }),
                 undefined,
                 email,
             );
         }
     });
 
-    test("rejects email over 100 chars", async () => {
+    test("rejects email over 100 chars", () => {
         const email = `${"a".repeat(89)}@example.com`; // 101 chars
-        await assert.rejects(signupValidation({ ...validSignup, email }));
+        assert.throws(() => signupValidation({ ...validSignup, email }));
     });
 
-    test("rejects password shorter than 6 after trim", async () => {
-        await assert.rejects(
+    test("rejects password shorter than 6 after trim", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, password: "  12345  " }),
         );
     });
 
-    test("accepts password of exactly 6 and 50 chars", async () => {
-        await signupValidation({ ...validSignup, password: "123456" });
-        await signupValidation({ ...validSignup, password: "a".repeat(50) });
+    test("accepts password of exactly 6 and 50 chars", () => {
+        signupValidation({ ...validSignup, password: "123456" });
+        signupValidation({ ...validSignup, password: "a".repeat(50) });
     });
 
-    test("rejects password over 50 chars", async () => {
-        await assert.rejects(
+    test("rejects password over 50 chars", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, password: "a".repeat(51) }),
         );
     });
 
-    test("rejects non-string values", async () => {
-        await assert.rejects(
+    test("rejects non-string values", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, firstName: 123 }),
         );
-        await assert.rejects(
+        assert.throws(() =>
             signupValidation({ ...validSignup, password: 123456 }),
         );
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(
+    test("rejects unknown keys", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, isAdmin: true }),
         );
     });
 
-    test("rejects empty adminPassword", async () => {
-        await assert.rejects(
+    test("rejects empty adminPassword", () => {
+        assert.throws(() =>
             signupValidation({ ...validSignup, adminPassword: "" }),
         );
     });
@@ -141,48 +149,48 @@ describe("signupValidation", () => {
 describe("loginValidation", () => {
     const valid = { email: "ada@example.com", password: "secret123" };
 
-    test("accepts valid input", async () => {
-        assert.deepEqual(await loginValidation(valid), valid);
+    test("accepts valid input", () => {
+        assert.deepEqual(loginValidation(valid), valid);
     });
 
-    test("lowercases email", async () => {
-        const result = await loginValidation({
+    test("lowercases email", () => {
+        const result = loginValidation({
             ...valid,
             email: "ADA@EXAMPLE.COM",
         });
         assert.equal(result.email, "ada@example.com");
     });
 
-    test("rejects short password", async () => {
-        await assert.rejects(loginValidation({ ...valid, password: "12345" }));
+    test("rejects short password", () => {
+        assert.throws(() => loginValidation({ ...valid, password: "12345" }));
     });
 
-    test("rejects missing fields", async () => {
-        await assert.rejects(loginValidation({ email: valid.email }));
-        await assert.rejects(loginValidation({ password: valid.password }));
-        await assert.rejects(loginValidation({}));
+    test("rejects missing fields", () => {
+        assert.throws(() => loginValidation({ email: valid.email }));
+        assert.throws(() => loginValidation({ password: valid.password }));
+        assert.throws(() => loginValidation({}));
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(loginValidation({ ...valid, firstName: "Ada" }));
+    test("rejects unknown keys", () => {
+        assert.throws(() => loginValidation({ ...valid, firstName: "Ada" }));
     });
 });
 
 describe("forgotPasswordValidation", () => {
-    test("accepts and normalizes email", async () => {
+    test("accepts and normalizes email", () => {
         assert.deepEqual(
-            await forgotPasswordValidation({ email: " Ada@Example.com " }),
+            forgotPasswordValidation({ email: " Ada@Example.com " }),
             { email: "ada@example.com" },
         );
     });
 
-    test("rejects missing or invalid email", async () => {
-        await assert.rejects(forgotPasswordValidation({}));
-        await assert.rejects(forgotPasswordValidation({ email: "nope" }));
+    test("rejects missing or invalid email", () => {
+        assert.throws(() => forgotPasswordValidation({}));
+        assert.throws(() => forgotPasswordValidation({ email: "nope" }));
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(
+    test("rejects unknown keys", () => {
+        assert.throws(() =>
             forgotPasswordValidation({
                 email: "ada@example.com",
                 password: "secret123",
@@ -197,39 +205,39 @@ describe("resetPasswordValidation", () => {
         newPassword: "secret123",
     };
 
-    test("accepts valid input", async () => {
-        assert.deepEqual(await resetPasswordValidation(valid), valid);
+    test("accepts valid input", () => {
+        assert.deepEqual(resetPasswordValidation(valid), valid);
     });
 
-    test("trims newPassword", async () => {
-        const result = await resetPasswordValidation({
+    test("trims newPassword", () => {
+        const result = resetPasswordValidation({
             ...valid,
             newPassword: "  secret123 ",
         });
         assert.equal(result.newPassword, "secret123");
     });
 
-    test("rejects missing or empty tempId", async () => {
-        await assert.rejects(
+    test("rejects missing or empty tempId", () => {
+        assert.throws(() =>
             resetPasswordValidation({ newPassword: valid.newPassword }),
         );
-        await assert.rejects(resetPasswordValidation({ ...valid, tempId: "" }));
+        assert.throws(() => resetPasswordValidation({ ...valid, tempId: "" }));
     });
 
     // Current behavior: any non-empty string passes (non-UUIDs then 500 in
     // the DB query). Flip this test if tempId becomes z.uuid().
-    test("accepts a non-UUID tempId (current behavior)", async () => {
-        await resetPasswordValidation({ ...valid, tempId: "not-a-uuid" });
+    test("accepts a non-UUID tempId (current behavior)", () => {
+        resetPasswordValidation({ ...valid, tempId: "not-a-uuid" });
     });
 
-    test("rejects short newPassword", async () => {
-        await assert.rejects(
+    test("rejects short newPassword", () => {
+        assert.throws(() =>
             resetPasswordValidation({ ...valid, newPassword: "123" }),
         );
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(
+    test("rejects unknown keys", () => {
+        assert.throws(() =>
             resetPasswordValidation({ ...valid, email: "ada@example.com" }),
         );
     });

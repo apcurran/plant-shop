@@ -18,7 +18,7 @@ import { sendResetLink } from "../../util/send-email.js";
  */
 export async function postSignup(req, res, next) {
     try {
-        const { firstName, lastName, email, password } = await signupValidation(
+        const { firstName, lastName, email, password } = signupValidation(
             req.body,
         );
 
@@ -72,7 +72,7 @@ export async function postSignup(req, res, next) {
  */
 export async function postLogin(req, res, next) {
     try {
-        const { email, password } = await loginValidation(req.body);
+        const { email, password } = loginValidation(req.body);
         const user = await db.oneOrNone(
             `
             SELECT
@@ -134,7 +134,7 @@ export async function postLogin(req, res, next) {
 export async function postForgot(req, res, next) {
     try {
         // Validate incoming data first
-        const { email } = await forgotPasswordValidation(req.body);
+        const { email } = forgotPasswordValidation(req.body);
 
         await db.task(async (currTask) => {
             // Get user from db
@@ -187,7 +187,7 @@ export async function postForgot(req, res, next) {
 export async function patchResetPassword(req, res, next) {
     try {
         // Get tempId from client req
-        const { tempId, newPassword } = await resetPasswordValidation(req.body);
+        const { tempId, newPassword } = resetPasswordValidation(req.body);
         const saltRounds = 12;
         const newHashedPassword = await bcrypt.hash(newPassword, saltRounds);
 

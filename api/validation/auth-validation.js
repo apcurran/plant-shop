@@ -1,44 +1,49 @@
-import Joi from "joi";
+import { z } from "zod";
 
-// reusable base rules (without .required() hardcoded)
+// reusable base rules
 // lowercased to match the case-sensitive UNIQUE constraint on app_user.email
-const emailRule = Joi.string().trim().lowercase().email().max(100);
-const passwordRule = Joi.string().trim().min(6).max(50);
+const emailRule = z.string().trim().toLowerCase().pipe(z.email().max(100));
+const passwordRule = z.string().trim().min(6).max(50);
+const nameRule = z.string().trim().min(1).max(50);
 
-const signupSchema = Joi.object({
-    firstName: Joi.string().trim().max(50).required(),
-    lastName: Joi.string().trim().max(50).required(),
-    email: emailRule.required(),
-    password: passwordRule.required(),
-    adminPassword: Joi.string().trim(),
+export const signupSchema = z.strictObject({
+    firstName: nameRule,
+    lastName: nameRule,
+    email: emailRule,
+    password: passwordRule,
+    adminPassword: z.string().trim().min(1).optional(),
 });
 
-const loginSchema = Joi.object({
-    email: emailRule.required(),
-    password: passwordRule.required(),
+export const loginSchema = z.strictObject({
+    email: emailRule,
+    password: passwordRule,
 });
 
-const forgotPasswordSchema = Joi.object({
-    email: emailRule.required(),
+export const forgotPasswordSchema = z.strictObject({
+    email: emailRule,
 });
 
-const resetPasswordSchema = Joi.object({
-    tempId: Joi.string().required(),
-    newPassword: passwordRule.required(),
+export const resetPasswordSchema = z.strictObject({
+    tempId: z.string().min(1),
+    newPassword: passwordRule,
 });
 
+/** @param {unknown} data */
 export function signupValidation(data) {
-    return signupSchema.validateAsync(data);
+    return signupSchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function loginValidation(data) {
-    return loginSchema.validateAsync(data);
+    return loginSchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function forgotPasswordValidation(data) {
-    return forgotPasswordSchema.validateAsync(data);
+    return forgotPasswordSchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function resetPasswordValidation(data) {
-    return resetPasswordSchema.validateAsync(data);
+    return resetPasswordSchema.parse(data);
 }
