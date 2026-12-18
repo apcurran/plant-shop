@@ -3,10 +3,12 @@ import path from "path";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import multer from "multer";
+import { z } from "zod";
 
 import productsRouter from "./api/routes/products-router.js";
 import authRouter from "./api/routes/auth-router.js";
 import ordersRouter from "./api/routes/orders-router.js";
+import { formatValidationError } from "./api/validation/format-validation-error.js";
 
 const PORT = process.env.PORT || 5000;
 // Import routers
@@ -74,6 +76,10 @@ app.use("/api/orders", ordersRouter);
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
     console.error(err);
+
+    if (err instanceof z.ZodError) {
+        return res.status(400).json({ error: formatValidationError(err) });
+    }
 
     if (
         err.isJoi ||
