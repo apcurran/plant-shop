@@ -91,7 +91,7 @@ export async function postCreateCheckoutSession(req, res, next) {
 
             for (let item of items) {
                 const { productId, productExtraInfoId, itemQuantity } = item;
-                const itemInfo = await currTask.one(
+                const itemInfo = await currTask.oneOrNone(
                     `
                     SELECT
                         product.title,
@@ -107,6 +107,13 @@ export async function postCreateCheckoutSession(req, res, next) {
                 `,
                     { productId, productExtraInfoId },
                 );
+
+                // Unknown product/variant ids are a client error, not a 500
+                if (!itemInfo) {
+                    return res
+                        .status(400)
+                        .json({ error: "One or more cart items are invalid." });
+                }
 
                 const revisedItemInfo = {
                     productId,
@@ -140,13 +147,16 @@ export async function postCreateCheckoutSession(req, res, next) {
                 currTask,
             );
 
-            // TODO: need Stripe Webhook for payment confirmation (don't rely on client re-direct for PATCH req)
             // Convert to Stripe API format
             const preparedLineItems = prepareLineItems(itemsInfoFromDb);
+            // No payment_method_types: Stripe offers the methods enabled in
+            // the Dashboard (wallets, Link, etc.) based on the customer
             const session = await stripe.checkout.sessions.create({
                 mode: "payment",
-                payment_method_types: ["card"],
                 line_items: preparedLineItems,
+                // Links the session back to our order for verification
+                client_reference_id: String(orderId),
+                metadata: { orderId: String(orderId), userId: String(userId) },
                 success_url: `${process.env.CLIENT_URL}/success?sessionId={CHECKOUT_SESSION_ID}&orderId=${orderId}`,
                 cancel_url: `${process.env.CLIENT_URL}/cart`,
             });
