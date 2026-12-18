@@ -1,6 +1,6 @@
 /**
- * @param {array} itemsArr - Array of item objects with a "price" field on each object
- * @returns {number} - Total amount
+ * @param {Array<{ unitAmount: number, productQuantity: number }>} itemsArr - Items with a unit price in cents
+ * @returns {number} - Order total in cents
  * @throws {Error} - If validation fails
  */
 export function calcOrderTotal(itemsArr) {
@@ -10,9 +10,9 @@ export function calcOrderTotal(itemsArr) {
     }
 
     return itemsArr.reduce((total, itemObj) => {
-        // Validate price is positive number
-        if (typeof itemObj.price !== "number" || itemObj.price <= 0) {
-            throw new Error("Invalid price: must be positive number");
+        // Validate unit amount is a positive integer (cents)
+        if (!Number.isInteger(itemObj.unitAmount) || itemObj.unitAmount <= 0) {
+            throw new Error("Invalid unit amount: must be positive integer");
         }
 
         // Validate quantity is positive integer
@@ -23,8 +23,6 @@ export function calcOrderTotal(itemsArr) {
             throw new Error("Invalid quantity: must be positive integer");
         }
 
-        const productTotal = itemObj.price * itemObj.productQuantity;
-
-        return total + productTotal;
+        return total + itemObj.unitAmount * itemObj.productQuantity;
     }, 0);
 }

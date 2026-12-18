@@ -96,7 +96,7 @@ export async function postCreateCheckoutSession(req, res, next) {
                     SELECT
                         product.title,
                         product_extra_info.size,
-                        CAST(product_extra_info.price AS INTEGER)
+                        ROUND(product_extra_info.price * 100)::int AS "unitAmount"
                     FROM product
                     INNER JOIN
                         product_extra_info ON product.product_id = product_extra_info.product_id
@@ -117,17 +117,8 @@ export async function postCreateCheckoutSession(req, res, next) {
                 itemsInfoFromDb.push(revisedItemInfo);
             }
 
-            // Payment total
-            const orderTotal = calcOrderTotal(itemsInfoFromDb);
-
-            // Validate order total is valid and reasonable
-            if (
-                typeof orderTotal !== "number" ||
-                orderTotal <= 0 ||
-                !Number.isFinite(orderTotal)
-            ) {
-                return res.status(400).json({ error: "Invalid order total" });
-            }
+            // Payment total in cents (integer math avoids float rounding)
+            const orderTotalCents = calcOrderTotal(itemsInfoFromDb);
 
             // Save order to db
             const userId = req.user._id;
@@ -143,7 +134,7 @@ export async function postCreateCheckoutSession(req, res, next) {
             const orderId = await saveOrderInfoToDb(
                 itemsInfoFromDb,
                 userId,
-                orderTotal,
+                orderTotalCents / 100, // total_cost column is DECIMAL dollars
                 shippingAddress,
                 now,
                 currTask,
@@ -151,7 +142,7 @@ export async function postCreateCheckoutSession(req, res, next) {
 
             // TODO: need Stripe Webhook for payment confirmation (don't rely on client re-direct for PATCH req)
             // Convert to Stripe API format
-            const preparedLineItems = prepareLineItems(itemsInfoFromDb, items);
+            const preparedLineItems = prepareLineItems(itemsInfoFromDb);
             const session = await stripe.checkout.sessions.create({
                 mode: "payment",
                 payment_method_types: ["card"],

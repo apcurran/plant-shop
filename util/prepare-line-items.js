@@ -1,19 +1,16 @@
 /**
- * @param {array} cartItemsArr - Shopping cart items from client req
- * @param {array} itemsFromDbArr - Cart items secure data directly from db
- * @returns {array} - Prepped line items array ready for Stripe API use
+ * @param {Array<{ title: string, unitAmount: number, productQuantity: number }>} itemsFromDbArr - Cart items with prices from the db (unit amount in cents)
+ * @returns {Array<object>} - Line items ready for the Stripe API
  */
-export function prepareLineItems(itemsFromDbArr, cartItemsArr) {
-    return itemsFromDbArr.map((item, itemIndex) => {
-        return {
-            price_data: {
-                currency: "usd",
-                product_data: {
-                    name: item.title,
-                },
-                unit_amount: item.price * 100, // price in cents for Stripe API
+export function prepareLineItems(itemsFromDbArr) {
+    return itemsFromDbArr.map((item) => ({
+        price_data: {
+            currency: "usd",
+            product_data: {
+                name: item.title,
             },
-            quantity: cartItemsArr[itemIndex].itemQuantity,
-        };
-    });
+            unit_amount: item.unitAmount,
+        },
+        quantity: item.productQuantity,
+    }));
 }
