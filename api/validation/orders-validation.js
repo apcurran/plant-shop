@@ -1,30 +1,29 @@
-import Joi from "joi";
+import { z } from "zod";
 
-const createCheckoutSessionSchema = Joi.object({
-    userData: Joi.object({
-        street: Joi.string().trim().required(),
-        city: Joi.string().trim().required(),
-        state: Joi.string().length(2).required(),
-        zip: Joi.string()
+const idRule = z.number().int().positive();
+
+export const createCheckoutSessionSchema = z.strictObject({
+    userData: z.strictObject({
+        street: z.string().trim().min(1),
+        city: z.string().trim().min(1),
+        state: z.string().length(2),
+        zip: z
+            .string()
             .trim()
-            .pattern(/^\d{5}$/)
-            .required(),
-    }).required(),
-    items: Joi.array()
-        .items(
-            Joi.object({
-                productId: Joi.number().integer().positive().required(),
-                productExtraInfoId: Joi.number()
-                    .integer()
-                    .positive()
-                    .required(),
-                itemQuantity: Joi.number().integer().min(1).required(),
+            .regex(/^\d{5}$/),
+    }),
+    items: z
+        .array(
+            z.strictObject({
+                productId: idRule,
+                productExtraInfoId: idRule,
+                itemQuantity: z.number().int().min(1),
             }),
         )
-        .min(1)
-        .required(),
+        .min(1),
 });
 
+/** @param {unknown} data */
 export function createCheckoutSessionValidation(data) {
-    return createCheckoutSessionSchema.validateAsync(data);
+    return createCheckoutSessionSchema.parse(data);
 }

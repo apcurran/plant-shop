@@ -84,9 +84,7 @@ export async function getOrderHistory(req, res, next) {
  */
 export async function postCreateCheckoutSession(req, res, next) {
     try {
-        const { userData, items } = await createCheckoutSessionValidation(
-            req.body,
-        );
+        const { userData, items } = createCheckoutSessionValidation(req.body);
 
         await db.task(async (currTask) => {
             let itemsInfoFromDb = [];

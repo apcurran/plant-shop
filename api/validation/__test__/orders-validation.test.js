@@ -1,5 +1,5 @@
-// Characterization tests: pin current validation behavior so the Joi -> Zod
-// port can be checked against it. Assertions avoid exact error messages.
+// Characterization tests: pin validation behavior (carried over from the
+// Joi -> Zod port). Assertions avoid exact error messages.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createCheckoutSessionValidation } from "../orders-validation.js";
@@ -25,20 +25,20 @@ const withUserData = (userData) => ({
 const withItem = (item) => ({ ...valid, items: [{ ...validItem, ...item }] });
 
 describe("createCheckoutSessionValidation", () => {
-    test("accepts valid input and returns it", async () => {
-        assert.deepEqual(await createCheckoutSessionValidation(valid), valid);
+    test("accepts valid input and returns it", () => {
+        assert.deepEqual(createCheckoutSessionValidation(valid), valid);
     });
 
-    test("accepts multiple items", async () => {
+    test("accepts multiple items", () => {
         const data = {
             ...valid,
             items: [validItem, { ...validItem, productId: 5 }],
         };
-        assert.deepEqual(await createCheckoutSessionValidation(data), data);
+        assert.deepEqual(createCheckoutSessionValidation(data), data);
     });
 
-    test("trims street, city and zip", async () => {
-        const result = await createCheckoutSessionValidation(
+    test("trims street, city and zip", () => {
+        const result = createCheckoutSessionValidation(
             withUserData({
                 street: " 123 Fern St ",
                 city: " Austin ",
@@ -48,83 +48,84 @@ describe("createCheckoutSessionValidation", () => {
         assert.deepEqual(result.userData, validUserData);
     });
 
-    test("rejects missing userData or items", async () => {
-        await assert.rejects(
+    test("rejects missing userData or items", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation({ items: valid.items }),
         );
-        await assert.rejects(
+        assert.throws(() =>
             createCheckoutSessionValidation({ userData: validUserData }),
         );
     });
 
     for (const field of ["street", "city", "state", "zip"]) {
-        test(`rejects missing ${field}`, async () => {
+        test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...userData } = validUserData;
-            await assert.rejects(
+            assert.throws(() =>
                 createCheckoutSessionValidation({ ...valid, userData }),
             );
         });
 
-        test(`rejects empty ${field}`, async () => {
-            await assert.rejects(
+        test(`rejects empty ${field}`, () => {
+            assert.throws(() =>
                 createCheckoutSessionValidation(withUserData({ [field]: "" })),
             );
         });
     }
 
-    test("rejects whitespace-only street and city", async () => {
-        await assert.rejects(
+    test("rejects whitespace-only street and city", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation(withUserData({ street: "   " })),
         );
-        await assert.rejects(
+        assert.throws(() =>
             createCheckoutSessionValidation(withUserData({ city: "   " })),
         );
     });
 
-    test("rejects state that is not exactly 2 chars", async () => {
+    test("rejects state that is not exactly 2 chars", () => {
         for (const state of ["T", "TEX"]) {
-            await assert.rejects(
+            assert.throws(() =>
                 createCheckoutSessionValidation(withUserData({ state })),
             );
         }
     });
 
-    test("does not trim state", async () => {
-        await assert.rejects(
+    test("does not trim state", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation(withUserData({ state: " TX" })),
         );
     });
 
-    test("accepts only 5-digit zips", async () => {
+    test("accepts only 5-digit zips", () => {
         for (const zip of ["7870", "787011", "78701-1234", "abcde"]) {
-            await assert.rejects(
-                createCheckoutSessionValidation(withUserData({ zip })),
+            assert.throws(
+                () => createCheckoutSessionValidation(withUserData({ zip })),
                 undefined,
                 zip,
             );
         }
     });
 
-    test("rejects empty items array", async () => {
-        await assert.rejects(
+    test("rejects empty items array", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation({ ...valid, items: [] }),
         );
     });
 
     for (const field of ["productId", "productExtraInfoId", "itemQuantity"]) {
-        test(`rejects missing ${field}`, async () => {
+        test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...item } = validItem;
-            await assert.rejects(
+            assert.throws(() =>
                 createCheckoutSessionValidation({ ...valid, items: [item] }),
             );
         });
 
-        test(`rejects zero, negative and fractional ${field}`, async () => {
+        test(`rejects zero, negative and fractional ${field}`, () => {
             for (const value of [0, -1, 1.5]) {
-                await assert.rejects(
-                    createCheckoutSessionValidation(
-                        withItem({ [field]: value }),
-                    ),
+                assert.throws(
+                    () =>
+                        createCheckoutSessionValidation(
+                            withItem({ [field]: value }),
+                        ),
                     undefined,
                     `${field}=${value}`,
                 );
@@ -132,30 +133,31 @@ describe("createCheckoutSessionValidation", () => {
         });
     }
 
-    // Joi converts numeric strings by default. The client sends numbers, so
-    // the Zod port may reject these instead: update deliberately if so.
-    test("converts numeric strings to numbers (current Joi behavior)", async () => {
-        const result = await createCheckoutSessionValidation(
-            withItem({ productId: "1", itemQuantity: "3" }),
+    // Joi used to coerce numeric strings; the Zod port is strict on purpose
+    // (the client sends real numbers).
+    test("rejects numeric strings for ids and quantity", () => {
+        assert.throws(() =>
+            createCheckoutSessionValidation(withItem({ productId: "1" })),
         );
-        assert.equal(result.items[0].productId, 1);
-        assert.equal(result.items[0].itemQuantity, 3);
+        assert.throws(() =>
+            createCheckoutSessionValidation(withItem({ itemQuantity: "3" })),
+        );
     });
 
-    test("rejects non-numeric strings for ids", async () => {
-        await assert.rejects(
+    test("rejects non-numeric strings for ids", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation(withItem({ productId: "abc" })),
         );
     });
 
-    test("rejects unknown keys at every level", async () => {
-        await assert.rejects(
+    test("rejects unknown keys at every level", () => {
+        assert.throws(() =>
             createCheckoutSessionValidation({ ...valid, total: 100 }),
         );
-        await assert.rejects(
+        assert.throws(() =>
             createCheckoutSessionValidation(withUserData({ country: "US" })),
         );
-        await assert.rejects(
+        assert.throws(() =>
             createCheckoutSessionValidation(withItem({ price: 1 })),
         );
     });
