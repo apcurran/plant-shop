@@ -1,5 +1,5 @@
-// Characterization tests: pin current validation behavior so the Joi -> Zod
-// port can be checked against it. Assertions avoid exact error messages.
+// Characterization tests: pin validation behavior (carried over from the
+// Joi -> Zod port). Assertions avoid exact error messages.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -18,15 +18,12 @@ const validProduct = {
 };
 
 describe("postProductValidation", () => {
-    test("accepts valid input and returns it", async () => {
-        assert.deepEqual(
-            await postProductValidation(validProduct),
-            validProduct,
-        );
+    test("accepts valid input and returns it", () => {
+        assert.deepEqual(postProductValidation(validProduct), validProduct);
     });
 
-    test("trims text fields", async () => {
-        const result = await postProductValidation({
+    test("trims text fields", () => {
+        const result = postProductValidation({
             ...validProduct,
             title: "  Pothos ",
             description: " Easy trailing plant ",
@@ -40,27 +37,28 @@ describe("postProductValidation", () => {
     });
 
     for (const field of Object.keys(validProduct)) {
-        test(`rejects missing ${field}`, async () => {
+        test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...data } = validProduct;
-            await assert.rejects(postProductValidation(data));
+            assert.throws(() => postProductValidation(data));
         });
 
-        test(`rejects empty ${field}`, async () => {
-            await assert.rejects(
+        test(`rejects empty ${field}`, () => {
+            assert.throws(() =>
                 postProductValidation({ ...validProduct, [field]: "" }),
             );
         });
     }
 
-    test("rejects whitespace-only trimmed fields", async () => {
+    test("rejects whitespace-only trimmed fields", () => {
         for (const field of [
             "title",
             "description",
             "category",
             "imgAltText",
         ]) {
-            await assert.rejects(
-                postProductValidation({ ...validProduct, [field]: "   " }),
+            assert.throws(
+                () =>
+                    postProductValidation({ ...validProduct, [field]: "   " }),
                 undefined,
                 field,
             );
@@ -69,65 +67,65 @@ describe("postProductValidation", () => {
 
     // productExtraInfo is only checked as a string here; the controller
     // JSON.parses it and validates the array separately.
-    test("does not parse productExtraInfo", async () => {
-        const result = await postProductValidation({
+    test("does not parse productExtraInfo", () => {
+        const result = postProductValidation({
             ...validProduct,
             productExtraInfo: "not json",
         });
         assert.equal(result.productExtraInfo, "not json");
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(
+    test("rejects unknown keys", () => {
+        assert.throws(() =>
             postProductValidation({ ...validProduct, price: "10" }),
         );
     });
 });
 
 describe("postProductExtraInfoValidation", () => {
-    test("accepts valid array and returns it", async () => {
+    test("accepts valid array and returns it", () => {
         const data = [
             { size: 4, price: 15 },
             { size: 6, price: 22.5 },
         ];
-        assert.deepEqual(await postProductExtraInfoValidation(data), data);
+        assert.deepEqual(postProductExtraInfoValidation(data), data);
     });
 
-    test("rejects empty array and non-arrays", async () => {
-        await assert.rejects(postProductExtraInfoValidation([]));
-        await assert.rejects(
+    test("rejects empty array and non-arrays", () => {
+        assert.throws(() => postProductExtraInfoValidation([]));
+        assert.throws(() =>
             postProductExtraInfoValidation({ size: 4, price: 15 }),
         );
-        await assert.rejects(postProductExtraInfoValidation(undefined));
+        assert.throws(() => postProductExtraInfoValidation(undefined));
     });
 
-    test("rejects missing size or price", async () => {
-        await assert.rejects(postProductExtraInfoValidation([{ size: 4 }]));
-        await assert.rejects(postProductExtraInfoValidation([{ price: 15 }]));
+    test("rejects missing size or price", () => {
+        assert.throws(() => postProductExtraInfoValidation([{ size: 4 }]));
+        assert.throws(() => postProductExtraInfoValidation([{ price: 15 }]));
     });
 
-    test("rejects non-positive or fractional size", async () => {
+    test("rejects non-positive or fractional size", () => {
         for (const size of [0, -4, 4.5]) {
-            await assert.rejects(
-                postProductExtraInfoValidation([{ size, price: 15 }]),
+            assert.throws(
+                () => postProductExtraInfoValidation([{ size, price: 15 }]),
                 undefined,
                 `size=${size}`,
             );
         }
     });
 
-    test("rejects non-positive price", async () => {
+    test("rejects non-positive price", () => {
         for (const price of [0, -1]) {
-            await assert.rejects(
-                postProductExtraInfoValidation([{ size: 4, price }]),
+            assert.throws(
+                () => postProductExtraInfoValidation([{ size: 4, price }]),
                 undefined,
                 `price=${price}`,
             );
         }
     });
 
-    test("accepts prices with up to 2 decimals unchanged", async () => {
-        const result = await postProductExtraInfoValidation([
+    test("accepts prices with up to 2 decimals unchanged", () => {
+        const result = postProductExtraInfoValidation([
             { size: 4, price: 19.99 },
             { size: 6, price: 0.1 },
         ]);
@@ -135,10 +133,10 @@ describe("postProductExtraInfoValidation", () => {
         assert.equal(result[1].price, 0.1);
     });
 
-    // Joi's .precision(2) rounds rather than rejects. Zod's .multipleOf(0.01)
-    // would reject (and misfire on float error), so port with a rounding step.
-    test("rounds prices with more than 2 decimals", async () => {
-        const result = await postProductExtraInfoValidation([
+    // Prices round to cents (kept from Joi's .precision(2)) rather than being
+    // rejected; .multipleOf(0.01) would reject and misfire on float error.
+    test("rounds prices with more than 2 decimals", () => {
+        const result = postProductExtraInfoValidation([
             { size: 4, price: 19.999 },
             { size: 6, price: 12.344 },
         ]);
@@ -146,38 +144,40 @@ describe("postProductExtraInfoValidation", () => {
         assert.equal(result[1].price, 12.34);
     });
 
-    test("rejects unknown keys in items", async () => {
-        await assert.rejects(
+    test("rejects unknown keys in items", () => {
+        assert.throws(() =>
             postProductExtraInfoValidation([{ size: 4, price: 15, stock: 2 }]),
         );
     });
 
-    // Joi converts numeric strings by default. The client sends numbers, so
-    // the Zod port may reject these instead: update deliberately if so.
-    test("converts numeric strings (current Joi behavior)", async () => {
-        const result = await postProductExtraInfoValidation([
-            { size: "4", price: "15" },
-        ]);
-        assert.deepEqual(result, [{ size: 4, price: 15 }]);
+    // Joi used to coerce numeric strings; the Zod port is strict on purpose
+    // (the product forms send Number(...) values).
+    test("rejects numeric strings", () => {
+        assert.throws(() =>
+            postProductExtraInfoValidation([{ size: "4", price: 15 }]),
+        );
+        assert.throws(() =>
+            postProductExtraInfoValidation([{ size: 4, price: "15" }]),
+        );
     });
 });
 
 describe("patchProductValidation", () => {
-    test("accepts an empty body", async () => {
-        assert.deepEqual(await patchProductValidation({}), {});
+    test("accepts an empty body", () => {
+        assert.deepEqual(patchProductValidation({}), {});
     });
 
-    test("accepts any subset of fields", async () => {
+    test("accepts any subset of fields", () => {
         const data = { title: "New title", productImg: "null" };
-        assert.deepEqual(await patchProductValidation(data), data);
+        assert.deepEqual(patchProductValidation(data), data);
     });
 
-    test("trims text fields", async () => {
-        const result = await patchProductValidation({ title: "  Pothos " });
+    test("trims text fields", () => {
+        const result = patchProductValidation({ title: "  Pothos " });
         assert.equal(result.title, "Pothos");
     });
 
-    test("rejects empty strings for provided fields", async () => {
+    test("rejects empty strings for provided fields", () => {
         for (const field of [
             "title",
             "description",
@@ -186,37 +186,37 @@ describe("patchProductValidation", () => {
             "productImg",
             "imgAltText",
         ]) {
-            await assert.rejects(
-                patchProductValidation({ [field]: "" }),
+            assert.throws(
+                () => patchProductValidation({ [field]: "" }),
                 undefined,
                 field,
             );
         }
     });
 
-    test("rejects unknown keys", async () => {
-        await assert.rejects(patchProductValidation({ price: 10 }));
+    test("rejects unknown keys", () => {
+        assert.throws(() => patchProductValidation({ price: 10 }));
     });
 });
 
 describe("patchProductExtraInfoValidation", () => {
-    test("accepts items with only an id", async () => {
+    test("accepts items with only an id", () => {
         const data = [{ productExtraInfoId: 3 }];
-        assert.deepEqual(await patchProductExtraInfoValidation(data), data);
+        assert.deepEqual(patchProductExtraInfoValidation(data), data);
     });
 
-    test("accepts items with size and price", async () => {
+    test("accepts items with size and price", () => {
         const data = [{ productExtraInfoId: 3, size: 6, price: 24.5 }];
-        assert.deepEqual(await patchProductExtraInfoValidation(data), data);
+        assert.deepEqual(patchProductExtraInfoValidation(data), data);
     });
 
-    test("rejects missing productExtraInfoId", async () => {
-        await assert.rejects(
+    test("rejects missing productExtraInfoId", () => {
+        assert.throws(() =>
             patchProductExtraInfoValidation([{ size: 6, price: 24.5 }]),
         );
     });
 
-    test("rejects invalid ids, sizes and prices", async () => {
+    test("rejects invalid ids, sizes and prices", () => {
         const bad = [
             { productExtraInfoId: 0 },
             { productExtraInfoId: 1.5 },
@@ -225,20 +225,20 @@ describe("patchProductExtraInfoValidation", () => {
             { productExtraInfoId: 3, price: 0 },
         ];
         for (const item of bad) {
-            await assert.rejects(
-                patchProductExtraInfoValidation([item]),
+            assert.throws(
+                () => patchProductExtraInfoValidation([item]),
                 undefined,
                 JSON.stringify(item),
             );
         }
     });
 
-    test("rejects empty array", async () => {
-        await assert.rejects(patchProductExtraInfoValidation([]));
+    test("rejects empty array", () => {
+        assert.throws(() => patchProductExtraInfoValidation([]));
     });
 
-    test("rejects unknown keys in items", async () => {
-        await assert.rejects(
+    test("rejects unknown keys in items", () => {
+        assert.throws(() =>
             patchProductExtraInfoValidation([
                 { productExtraInfoId: 3, productId: 1 },
             ]),

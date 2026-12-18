@@ -154,9 +154,9 @@ export async function postProduct(req, res, next) {
 
         // validate form fields data first
         const { title, description, category, imgAltText } =
-            await postProductValidation(req.body);
-        /** @type {{size: string, price: number}[]} */
+            postProductValidation(req.body);
         // parse JSON str
+        /** @type {unknown} */
         let rawProductExtraInfo;
 
         try {
@@ -169,7 +169,7 @@ export async function postProduct(req, res, next) {
 
         // validate parsed extraInfo array items
         const productExtraInfo =
-            await postProductExtraInfoValidation(rawProductExtraInfo);
+            postProductExtraInfoValidation(rawProductExtraInfo);
 
         // run Cloudinary upload
         const uploadedProductImgData = await streamUploadToCloudinary(
@@ -242,16 +242,16 @@ export async function patchProduct(req, res, next) {
 
     try {
         const { title, description, category, imgAltText } =
-            await patchProductValidation(req.body);
+            patchProductValidation(req.body);
 
         // parse & validate extra info if given
         let productExtraInfo = [];
 
         if (req.body.productExtraInfo) {
+            /** @type {unknown} */
             let rawProductExtraInfo;
 
             try {
-                /** @type {object[]} */
                 rawProductExtraInfo = JSON.parse(req.body.productExtraInfo);
             } catch {
                 return res
@@ -260,7 +260,7 @@ export async function patchProduct(req, res, next) {
             }
 
             productExtraInfo =
-                await patchProductExtraInfoValidation(rawProductExtraInfo);
+                patchProductExtraInfoValidation(rawProductExtraInfo);
         }
 
         // only upload img after successful validation

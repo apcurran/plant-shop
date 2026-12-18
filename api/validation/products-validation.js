@@ -1,56 +1,67 @@
-import Joi from "joi";
+import { z } from "zod";
 
-const createProductSchema = Joi.object({
-    title: Joi.string().trim().required(),
-    description: Joi.string().trim().required(),
-    category: Joi.string().trim().required(),
-    productExtraInfo: Joi.string() // Stringified array of data
-        .required(),
-    imgAltText: Joi.string().trim().required(),
+const textRule = z.string().trim().min(1);
+const idRule = z.number().int().positive();
+const sizeRule = z.number().int().positive();
+// Round to cents (as Joi's .precision(2) did), then re-check it is still > 0.
+const priceRule = z
+    .number()
+    .positive()
+    .transform((n) => Math.round(n * 100) / 100)
+    .pipe(z.number().positive());
+
+export const createProductSchema = z.strictObject({
+    title: textRule,
+    description: textRule,
+    category: textRule,
+    productExtraInfo: z.string().min(1), // Stringified array of data
+    imgAltText: textRule,
 });
 
-const postExtraInfoArraySchema = Joi.array()
-    .items(
-        Joi.object({
-            size: Joi.number().integer().positive().required(),
-            price: Joi.number().positive().precision(2).required(),
+export const postExtraInfoArraySchema = z
+    .array(
+        z.strictObject({
+            size: sizeRule,
+            price: priceRule,
         }),
     )
-    .min(1)
-    .required();
+    .min(1);
 
-const updateProductSchema = Joi.object({
-    title: Joi.string().trim(),
-    description: Joi.string().trim(),
-    category: Joi.string().trim(),
-    productExtraInfo: Joi.string(), // Stringified array of data
-    productImg: Joi.string(), // Possible 'null' str val
-    imgAltText: Joi.string().trim(),
+export const updateProductSchema = z.strictObject({
+    title: textRule.optional(),
+    description: textRule.optional(),
+    category: textRule.optional(),
+    productExtraInfo: z.string().min(1).optional(), // Stringified array of data
+    productImg: z.string().min(1).optional(), // Possible 'null' str val
+    imgAltText: textRule.optional(),
 });
 
-const patchExtraInfoArraySchema = Joi.array()
-    .items(
-        Joi.object({
-            productExtraInfoId: Joi.number().integer().positive().required(),
-            size: Joi.number().integer().positive(),
-            price: Joi.number().positive().precision(2),
+export const patchExtraInfoArraySchema = z
+    .array(
+        z.strictObject({
+            productExtraInfoId: idRule,
+            size: sizeRule.optional(),
+            price: priceRule.optional(),
         }),
     )
-    .min(1)
-    .required();
+    .min(1);
 
+/** @param {unknown} data */
 export function postProductValidation(data) {
-    return createProductSchema.validateAsync(data);
+    return createProductSchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function postProductExtraInfoValidation(data) {
-    return postExtraInfoArraySchema.validateAsync(data);
+    return postExtraInfoArraySchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function patchProductValidation(data) {
-    return updateProductSchema.validateAsync(data);
+    return updateProductSchema.parse(data);
 }
 
+/** @param {unknown} data */
 export function patchProductExtraInfoValidation(data) {
-    return patchExtraInfoArraySchema.validateAsync(data);
+    return patchExtraInfoArraySchema.parse(data);
 }
