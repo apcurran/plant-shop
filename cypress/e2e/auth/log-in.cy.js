@@ -33,10 +33,9 @@ describe("log in flow", () => {
             cy.get("#password").type("short");
 
             cy.contains("button", /submit/i).click();
-            cy.contains(
-                "p",
-                /"password" length must be at least 6 characters long/i,
-            ).should("be.visible");
+            cy.contains("p", /password: .*>=6 characters/i).should(
+                "be.visible",
+            );
         });
     });
 
