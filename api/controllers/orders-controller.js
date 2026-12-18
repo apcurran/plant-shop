@@ -4,7 +4,14 @@ import { db } from "../../db/index.js";
 import { prepareLineItems } from "../../util/prepare-line-items.js";
 import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
 import { calcOrderTotal } from "../../util/calc-order-total.js";
-import { createCheckoutSessionValidation } from "../validation/orders-validation.js";
+import {
+    fulfillCheckout,
+    OrderNotLinkedError,
+} from "../../util/fulfill-checkout.js";
+import {
+    createCheckoutSessionValidation,
+    verifyCheckoutValidation,
+} from "../validation/orders-validation.js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -157,7 +164,7 @@ export async function postCreateCheckoutSession(req, res, next) {
                 // Links the session back to our order for verification
                 client_reference_id: String(orderId),
                 metadata: { orderId: String(orderId), userId: String(userId) },
-                success_url: `${process.env.CLIENT_URL}/success?sessionId={CHECKOUT_SESSION_ID}&orderId=${orderId}`,
+                success_url: `${process.env.CLIENT_URL}/success?sessionId={CHECKOUT_SESSION_ID}`,
                 cancel_url: `${process.env.CLIENT_URL}/cart`,
             });
             const redirectUrl = session.url;
@@ -175,29 +182,32 @@ export async function postCreateCheckoutSession(req, res, next) {
  * @param {import("express").Response} res
  * @param {import("express").NextFunction} next
  */
-export async function patchCompleteCheckout(req, res, next) {
+export async function postVerifyCheckout(req, res, next) {
     try {
-        const { sessionId, orderId } = req.body;
-        const userId = req.user._id;
+        const { sessionId } = verifyCheckoutValidation(req.body);
 
-        const result = await db.result(
-            `
-            UPDATE app_user_order
-            SET
-                stripe_payment_id = $<sessionId>,
-                is_complete = TRUE
-            WHERE order_id = $<orderId> AND
-                  user_id = $<userId>
-        `,
-            { sessionId, orderId, userId },
-        );
+        let result;
+        try {
+            // Stripe is the source of truth for payment, not the client
+            result = await fulfillCheckout(sessionId, { stripe, db });
+        } catch (err) {
+            // Unknown session id, or a session not created by our checkout
+            if (
+                err instanceof OrderNotLinkedError ||
+                (err instanceof Stripe.errors.StripeInvalidRequestError &&
+                    err.code === "resource_missing")
+            ) {
+                return res.status(404).json({ error: "Order not found." });
+            }
+            throw err;
+        }
 
-        // if no rows were returned, the order doesn't exist OR doesn't belong to this userId
-        if (result.rowCount === 0) {
+        // Don't reveal another user's order
+        if (result.userId !== Number(req.user._id)) {
             return res.status(404).json({ error: "Order not found." });
         }
 
-        res.status(200).json({ msg: "Payment successful" });
+        res.json({ status: result.status, orderId: result.orderId });
     } catch (err) {
         next(err);
     }

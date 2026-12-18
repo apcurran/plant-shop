@@ -1,3 +1,12 @@
+/** Thrown when a Checkout Session isn't linked to one of our orders */
+export class OrderNotLinkedError extends Error {
+    /** @param {string} sessionId */
+    constructor(sessionId) {
+        super(`Checkout session ${sessionId} has no order id`);
+        this.name = "OrderNotLinkedError";
+    }
+}
+
 /**
  * @typedef {object} FulfillResult
  * @property {"paid" | "pending"} status - Whether Stripe reports the session as paid
@@ -16,7 +25,8 @@
  * @param {import("stripe").Stripe} deps.stripe - Stripe client
  * @param {{ none: (query: string, values?: object) => Promise<null> }} deps.db - pg-promise database or task
  * @returns {Promise<FulfillResult>}
- * @throws {Error} - If the session isn't linked to an order, or Stripe rejects the id
+ * @throws {OrderNotLinkedError} - If the session isn't linked to an order
+ * @throws {Error} - Stripe errors pass through (e.g. code "resource_missing" for an unknown id)
  */
 export async function fulfillCheckout(sessionId, { stripe, db }) {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
@@ -25,7 +35,7 @@ export async function fulfillCheckout(sessionId, { stripe, db }) {
     const userId = Number(session.metadata?.userId);
 
     if (!Number.isInteger(orderId) || orderId <= 0) {
-        throw new Error(`Checkout session ${sessionId} has no order id`);
+        throw new OrderNotLinkedError(sessionId);
     }
 
     if (session.payment_status !== "paid") {

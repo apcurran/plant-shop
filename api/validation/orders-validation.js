@@ -27,3 +27,12 @@ export const createCheckoutSessionSchema = z.strictObject({
 export function createCheckoutSessionValidation(data) {
     return createCheckoutSessionSchema.parse(data);
 }
+
+export const verifyCheckoutSchema = z.strictObject({
+    sessionId: z.string().trim().startsWith("cs_").max(255),
+});
+
+/** @param {unknown} data */
+export function verifyCheckoutValidation(data) {
+    return verifyCheckoutSchema.parse(data);
+}

@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { fulfillCheckout } from "../fulfill-checkout.js";
+import { fulfillCheckout, OrderNotLinkedError } from "../fulfill-checkout.js";
 
 /** Fake Stripe client that returns the given session from retrieve() */
 function fakeStripe(session) {
@@ -87,7 +87,7 @@ describe("fulfillCheckout", () => {
                 }),
                 db,
             }),
-            /has no order id/,
+            OrderNotLinkedError,
         );
         assert.equal(db.calls.length, 0);
     });

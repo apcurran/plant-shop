@@ -2,7 +2,10 @@
 // Joi -> Zod port). Assertions avoid exact error messages.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { createCheckoutSessionValidation } from "../orders-validation.js";
+import {
+    createCheckoutSessionValidation,
+    verifyCheckoutValidation,
+} from "../orders-validation.js";
 
 const validUserData = {
     street: "123 Fern St",
@@ -159,6 +162,26 @@ describe("createCheckoutSessionValidation", () => {
         );
         assert.throws(() =>
             createCheckoutSessionValidation(withItem({ price: 1 })),
+        );
+    });
+});
+
+describe("verifyCheckoutValidation", () => {
+    test("accepts a Checkout Session id", () => {
+        assert.deepEqual(verifyCheckoutValidation({ sessionId: "cs_test_a1" }), {
+            sessionId: "cs_test_a1",
+        });
+    });
+
+    test("rejects a missing or non-session id", () => {
+        assert.throws(() => verifyCheckoutValidation({}));
+        assert.throws(() => verifyCheckoutValidation({ sessionId: "pi_123" }));
+        assert.throws(() => verifyCheckoutValidation({ sessionId: 123 }));
+    });
+
+    test("rejects unknown keys like the old orderId", () => {
+        assert.throws(() =>
+            verifyCheckoutValidation({ sessionId: "cs_test_a1", orderId: 1 }),
         );
     });
 });

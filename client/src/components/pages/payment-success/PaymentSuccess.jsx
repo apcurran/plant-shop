@@ -23,25 +23,23 @@ function PaymentSuccess() {
     // Global store state
     const token = useAuthStore((state) => state.token);
 
+    const resetCartState = useCartStore((state) => state.resetCartState);
+
     const currUrl = new URL(window.location.href);
     const params = new URLSearchParams(currUrl.search);
     const sessionId = params.get("sessionId");
-    const orderId = params.get("orderId");
 
-    // Make API req to update session id
+    // Ask the server to confirm payment with Stripe
     useEffect(() => {
-        async function sendData() {
+        async function verifyPayment() {
             try {
-                const response = await fetch("/api/orders/complete-checkout", {
-                    method: "PATCH",
+                const response = await fetch("/api/orders/verify-checkout", {
+                    method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
                     },
-                    body: JSON.stringify({
-                        sessionId,
-                        orderId,
-                    }),
+                    body: JSON.stringify({ sessionId }),
                 });
 
                 if (!response.ok) {
@@ -51,7 +49,17 @@ function PaymentSuccess() {
                 }
 
                 const data = await response.json();
-                setMsg(data.msg);
+
+                // Checkout finished (paid, or still settling), so reset the
+                // cart in store and sessionStorage
+                resetCartState();
+                clearCartItemsFromStorage();
+
+                setMsg(
+                    data.status === "paid"
+                        ? "Payment successful"
+                        : "Payment processing — we'll confirm your order shortly.",
+                );
             } catch (err) {
                 setError(err.message);
                 console.error(err);
@@ -59,13 +67,8 @@ function PaymentSuccess() {
         }
 
         // Only make fetch req once token is pulled from Zustand store
-        if (token) sendData();
-    }, [token, orderId, sessionId]);
-
-    // Reset all cart data in store and sessionStorage after successful payment
-    const resetCartState = useCartStore((state) => state.resetCartState);
-    resetCartState();
-    clearCartItemsFromStorage();
+        if (token) verifyPayment();
+    }, [token, sessionId, resetCartState]);
 
     return (
         <div className="payment-success">

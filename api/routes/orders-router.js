@@ -11,10 +11,10 @@ router.post(
     verifyAuth,
     ordersController.postCreateCheckoutSession,
 );
-router.patch(
-    "/complete-checkout",
+router.post(
+    "/verify-checkout",
     verifyAuth,
-    ordersController.patchCompleteCheckout,
+    ordersController.postVerifyCheckout,
 );
 
 export default router;
