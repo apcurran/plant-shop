@@ -23,7 +23,8 @@ export async function getOrderHistory(req, res, next) {
     const userId = req.user._id;
 
     try {
-        await db.task(async (currTask) => {
+        const formattedOrders = await db.task(async (currTask) => {
+            // Only paid orders; abandoned checkouts stay hidden
             const ordersArr = await currTask.manyOrNone(
                 `
                 SELECT
@@ -32,17 +33,23 @@ export async function getOrderHistory(req, res, next) {
                     app_user_order.created_at AS "createdAt",
                     app_user_order.stripe_payment_id AS "stripePaymentId"
                 FROM app_user_order
-                WHERE app_user_order.user_id = $<userId>
+                WHERE
+                    app_user_order.user_id = $<userId>
+                    AND
+                    app_user_order.is_complete = TRUE
                 ORDER BY app_user_order.created_at DESC
             `,
                 { userId },
             );
 
-            const formattedOrders = await Promise.all(
-                ordersArr.map(async (order) => {
-                    const orderItemsArr = await currTask.manyOrNone(
-                        `
+            if (ordersArr.length === 0) return [];
+
+            // One query for every order's items (a task holds one
+            // connection, so queries must not run in parallel on it)
+            const orderItemsArr = await currTask.manyOrNone(
+                `
                     SELECT
+                        app_user_order_item.order_id AS "orderId",
                         product.title,
                         product.category,
                         product.product_id AS "productId",
@@ -62,22 +69,29 @@ export async function getOrderHistory(req, res, next) {
                     INNER JOIN
                         product_img ON product.product_id = product_img.product_id
                     WHERE
-                        app_user_order_item.order_id = $<order>
+                        app_user_order_item.order_id IN ($<orderIds:csv>)
                         AND
                         product_extra_info.product_extra_info_id = app_user_order_item.product_extra_info_id
+                    ORDER BY app_user_order_item.order_item_id
                 `,
-                        { order: order.orderId },
-                    );
-
-                    return {
-                        ...order,
-                        orderItems: orderItemsArr,
-                    };
-                }),
+                { orderIds: ordersArr.map((order) => order.orderId) },
             );
 
-            res.json(formattedOrders);
+            const itemsByOrderId = Map.groupBy(
+                orderItemsArr,
+                (item) => item.orderId,
+            );
+
+            return ordersArr.map((order) => ({
+                ...order,
+                // Drop the grouping key so item objects keep their old shape
+                orderItems: (itemsByOrderId.get(order.orderId) ?? []).map(
+                    ({ orderId: _orderId, ...item }) => item,
+                ),
+            }));
         });
+
+        res.json(formattedOrders);
     } catch (err) {
         next(err);
     }
