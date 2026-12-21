@@ -106,8 +106,10 @@ export async function getOrderHistory(req, res, next) {
 export async function postCreateCheckoutSession(req, res, next) {
     try {
         const { userData, items } = createCheckoutSessionValidation(req.body);
+        const userId = req.user._id;
 
-        await db.task(async (currTask) => {
+        // DB work only: the connection is released before calling Stripe
+        const savedOrder = await db.task(async (currTask) => {
             let itemsInfoFromDb = [];
 
             for (let item of items) {
@@ -132,12 +134,8 @@ export async function postCreateCheckoutSession(req, res, next) {
                     { productId, productExtraInfoId },
                 );
 
-                // Unknown product/variant ids are a client error, not a 500
-                if (!itemInfo) {
-                    return res
-                        .status(400)
-                        .json({ error: "One or more cart items are invalid." });
-                }
+                // Unknown product/variant ids: nothing saved, caller sends 400
+                if (!itemInfo) return null;
 
                 const { publicId, ...restItemInfo } = itemInfo;
                 const revisedItemInfo = {
@@ -162,7 +160,6 @@ export async function postCreateCheckoutSession(req, res, next) {
             const orderTotalCents = calcOrderTotal(itemsInfoFromDb);
 
             // Save order to db
-            const userId = req.user._id;
             const shippingAddress = {
                 street: userData.street,
                 city: userData.city,
@@ -187,25 +184,34 @@ export async function postCreateCheckoutSession(req, res, next) {
                 { userId },
             );
 
-            // Convert to Stripe API format
-            const preparedLineItems = prepareLineItems(itemsInfoFromDb);
-            // No payment_method_types: Stripe offers the methods enabled in
-            // the Dashboard (wallets, Link, etc.) based on the customer
-            const session = await stripe.checkout.sessions.create({
-                mode: "payment",
-                line_items: preparedLineItems,
-                ...(user?.email && { customer_email: user.email }),
-                // Links the session back to our order for verification
-                client_reference_id: String(orderId),
-                metadata: { orderId: String(orderId), userId: String(userId) },
-                success_url: `${process.env.CLIENT_URL}/success?sessionId={CHECKOUT_SESSION_ID}`,
-                cancel_url: `${process.env.CLIENT_URL}/cart`,
-            });
-            const redirectUrl = session.url;
-
-            // return checkout URL
-            res.json({ url: redirectUrl });
+            return { orderId, itemsInfoFromDb, email: user?.email };
         });
+
+        if (!savedOrder) {
+            return res
+                .status(400)
+                .json({ error: "One or more cart items are invalid." });
+        }
+
+        const { orderId, itemsInfoFromDb, email } = savedOrder;
+
+        // Convert to Stripe API format
+        const preparedLineItems = prepareLineItems(itemsInfoFromDb);
+        // No payment_method_types: Stripe offers the methods enabled in
+        // the Dashboard (wallets, Link, etc.) based on the customer
+        const session = await stripe.checkout.sessions.create({
+            mode: "payment",
+            line_items: preparedLineItems,
+            ...(email && { customer_email: email }),
+            // Links the session back to our order for verification
+            client_reference_id: String(orderId),
+            metadata: { orderId: String(orderId), userId: String(userId) },
+            success_url: `${process.env.CLIENT_URL}/success?sessionId={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${process.env.CLIENT_URL}/cart`,
+        });
+
+        // return checkout URL
+        res.json({ url: session.url });
     } catch (err) {
         next(err);
     }
