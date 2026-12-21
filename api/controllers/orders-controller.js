@@ -2,6 +2,7 @@ import Stripe from "stripe";
 
 import { db } from "../../db/index.js";
 import { stripe } from "../../util/stripe-client.js";
+import { cloudinary } from "../../util/cloudinary.js";
 import { prepareLineItems } from "../../util/prepare-line-items.js";
 import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
 import { calcOrderTotal } from "../../util/calc-order-total.js";
@@ -116,10 +117,13 @@ export async function postCreateCheckoutSession(req, res, next) {
                     SELECT
                         product.title,
                         product_extra_info.size,
-                        ROUND(product_extra_info.price * 100)::int AS "unitAmount"
+                        ROUND(product_extra_info.price * 100)::int AS "unitAmount",
+                        product_img.public_id AS "publicId"
                     FROM product
                     INNER JOIN
                         product_extra_info ON product.product_id = product_extra_info.product_id
+                    LEFT JOIN
+                        product_img ON product.product_id = product_img.product_id
                     WHERE
                         product.product_id = $<productId>
                         AND
@@ -135,11 +139,21 @@ export async function postCreateCheckoutSession(req, res, next) {
                         .json({ error: "One or more cart items are invalid." });
                 }
 
+                const { publicId, ...restItemInfo } = itemInfo;
                 const revisedItemInfo = {
                     productId,
                     productExtraInfoId,
                     productQuantity: itemQuantity,
-                    ...itemInfo,
+                    ...restItemInfo,
+                    // Public HTTPS URL for the Stripe Checkout thumbnail
+                    imageUrl: publicId
+                        ? cloudinary.url(publicId, {
+                              width: 500,
+                              height: 500,
+                              crop: "fill",
+                              format: "jpg",
+                          })
+                        : null,
                 };
                 itemsInfoFromDb.push(revisedItemInfo);
             }
@@ -167,6 +181,12 @@ export async function postCreateCheckoutSession(req, res, next) {
                 currTask,
             );
 
+            // Prefill the email on the Stripe page (the JWT doesn't carry it)
+            const user = await currTask.oneOrNone(
+                "SELECT email FROM app_user WHERE user_id = $<userId>",
+                { userId },
+            );
+
             // Convert to Stripe API format
             const preparedLineItems = prepareLineItems(itemsInfoFromDb);
             // No payment_method_types: Stripe offers the methods enabled in
@@ -174,6 +194,7 @@ export async function postCreateCheckoutSession(req, res, next) {
             const session = await stripe.checkout.sessions.create({
                 mode: "payment",
                 line_items: preparedLineItems,
+                ...(user?.email && { customer_email: user.email }),
                 // Links the session back to our order for verification
                 client_reference_id: String(orderId),
                 metadata: { orderId: String(orderId), userId: String(userId) },
