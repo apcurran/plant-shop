@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 
 import { db } from "../../db/index.js";
+import { stripe } from "../../util/stripe-client.js";
 import { prepareLineItems } from "../../util/prepare-line-items.js";
 import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
 import { calcOrderTotal } from "../../util/calc-order-total.js";
@@ -12,8 +13,6 @@ import {
     createCheckoutSessionValidation,
     verifyCheckoutValidation,
 } from "../validation/orders-validation.js";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 /**
  * @param {import("express").Request} req

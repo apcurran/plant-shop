@@ -8,6 +8,7 @@ import { z } from "zod";
 import productsRouter from "./api/routes/products-router.js";
 import authRouter from "./api/routes/auth-router.js";
 import ordersRouter from "./api/routes/orders-router.js";
+import webhooksRouter from "./api/routes/webhooks-router.js";
 import { formatValidationError } from "./api/validation/format-validation-error.js";
 
 const PORT = process.env.PORT || 5000;
@@ -53,6 +54,9 @@ app.use(
         crossOriginEmbedderPolicy: false,
     }),
 );
+// Stripe webhooks need the raw body for signature checks, so mount before
+// express.json() parses it
+app.use("/api/webhooks", webhooksRouter);
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(import.meta.dirname, "client", "build")));
 
