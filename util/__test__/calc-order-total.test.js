@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { calcOrderTotal } from "../calc-order-total.js";
+import { calcOrderTotal } from "../calc-order-total.ts";
 
 describe("calcOrderTotal", () => {
     test("calculates order total in cents from items array", () => {

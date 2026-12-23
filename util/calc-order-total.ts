@@ -1,9 +1,14 @@
+type Item = {
+    unitAmount: number;
+    productQuantity: number;
+};
+
 /**
- * @param {Array<{ unitAmount: number, productQuantity: number }>} itemsArr - Items with a unit price in cents
- * @returns {number} - Order total in cents
- * @throws {Error} - If validation fails
+ * @param itemsArr - Items with a unit price in cents
+ * @returns - Order total in cents
+ * @throws - If validation fails
  */
-export function calcOrderTotal(itemsArr) {
+export function calcOrderTotal(itemsArr: Item[]): number {
     // Validate input array
     if (!Array.isArray(itemsArr) || itemsArr.length === 0) {
         throw new Error("Invalid items array");

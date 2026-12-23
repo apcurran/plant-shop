@@ -5,7 +5,7 @@ import { stripe } from "../../util/stripe-client.js";
 import { cloudinary } from "../../util/cloudinary.js";
 import { prepareLineItems } from "../../util/prepare-line-items.js";
 import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
-import { calcOrderTotal } from "../../util/calc-order-total.js";
+import { calcOrderTotal } from "../../util/calc-order-total.ts";
 import {
     fulfillCheckout,
     OrderNotLinkedError,
