@@ -13,7 +13,7 @@ import {
 import {
     createCheckoutSessionValidation,
     verifyCheckoutValidation,
-} from "../validation/orders-validation.js";
+} from "../validation/orders-validation.ts";
 
 /**
  * @param {import("express").Request} req

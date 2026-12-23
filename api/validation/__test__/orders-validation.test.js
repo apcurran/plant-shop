@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
     createCheckoutSessionValidation,
     verifyCheckoutValidation,
-} from "../orders-validation.js";
+} from "../orders-validation.ts";
 
 const validUserData = {
     street: "123 Fern St",
