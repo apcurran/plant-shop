@@ -8,14 +8,15 @@
     "description": "",
     "main": "server.js",
     "scripts": {
-        "test": "node --test \"util/**/*.test.js\" \"api/**/*.test.js\"",
-        "test:db": "node --env-file-if-exists=.env --test \"db/**/*.test.js\"",
+        "test": "node --test \"util/**/*.test.{js,ts}\" \"api/**/*.test.{js,ts}\"",
+        "test:db": "node --env-file-if-exists=.env --test \"db/**/*.test.{js,ts}\"",
         "cy:run": "npx cypress run",
         "cy:open": "npx cypress open",
         "lint": "oxlint",
         "lint:fix": "oxlint --fix",
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
+        "typecheck": "tsc",
         "start": "node --env-file=.env server.js",
         "dev": "node --watch --env-file=.env server.js",
         "heroku-postbuild": "cd client && npm ci --include=dev && npm run build"
