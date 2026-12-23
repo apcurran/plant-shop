@@ -8,7 +8,7 @@ import {
     loginValidation,
     forgotPasswordValidation,
     resetPasswordValidation,
-} from "../validation/auth-validation.js";
+} from "../validation/auth-validation.ts";
 import { sendResetLink } from "../../util/send-email.js";
 
 /**

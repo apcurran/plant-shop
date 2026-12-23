@@ -8,7 +8,7 @@ import {
     loginValidation,
     forgotPasswordValidation,
     resetPasswordValidation,
-} from "../auth-validation.js";
+} from "../auth-validation.ts";
 
 const validSignup = {
     firstName: "Ada",

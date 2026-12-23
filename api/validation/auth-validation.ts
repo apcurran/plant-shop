@@ -14,36 +14,40 @@ export const signupSchema = z.strictObject({
     adminPassword: z.string().trim().min(1).optional(),
 });
 
+export type Signup = z.infer<typeof signupSchema>;
+
 export const loginSchema = z.strictObject({
     email: emailRule,
     password: passwordRule,
 });
 
+export type Login = z.infer<typeof loginSchema>;
+
 export const forgotPasswordSchema = z.strictObject({
     email: emailRule,
 });
+
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z.strictObject({
     tempId: z.string().min(1),
     newPassword: passwordRule,
 });
 
-/** @param {unknown} data */
-export function signupValidation(data) {
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;
+
+export function signupValidation(data: unknown): Signup {
     return signupSchema.parse(data);
 }
 
-/** @param {unknown} data */
-export function loginValidation(data) {
+export function loginValidation(data: unknown): Login {
     return loginSchema.parse(data);
 }
 
-/** @param {unknown} data */
-export function forgotPasswordValidation(data) {
+export function forgotPasswordValidation(data: unknown): ForgotPassword {
     return forgotPasswordSchema.parse(data);
 }
 
-/** @param {unknown} data */
-export function resetPasswordValidation(data) {
+export function resetPasswordValidation(data: unknown): ResetPassword {
     return resetPasswordSchema.parse(data);
 }
