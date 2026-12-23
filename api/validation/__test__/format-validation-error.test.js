@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { formatValidationError } from "../format-validation-error.js";
+import { formatValidationError } from "../format-validation-error.ts";
 
 /**
  * @param {z.ZodType} schema
