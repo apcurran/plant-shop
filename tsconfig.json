@@ -3,9 +3,15 @@
         "module": "NodeNext",
         "moduleResolution": "nodenext",
         "target": "esnext",
+        "types": ["node"],
         "allowJs": true,
         "checkJs": false,
-        "noEmit": true
+        "noEmit": true,
+        "strict": true,
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        "skipLibCheck": true
     },
     "exclude": ["node_modules", "client", "cypress", "cypress.config.js"]
 }
