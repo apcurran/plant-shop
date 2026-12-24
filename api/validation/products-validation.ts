@@ -12,11 +12,9 @@ const priceRule = z
 
 /**
  * A JSON string (multipart form field) parsed, then validated by `schema`.
- * @template {z.ZodType} T
- * @param {T} schema
  */
-const jsonString = (schema) =>
-    z
+function jsonString<Type extends z.ZodType>(schema: Type) {
+    return z
         .string()
         .transform((str, ctx) => {
             try {
@@ -27,6 +25,7 @@ const jsonString = (schema) =>
             }
         })
         .pipe(schema);
+}
 
 export const postExtraInfoArraySchema = z
     .array(
@@ -55,6 +54,8 @@ export const createProductSchema = z.strictObject({
     imgAltText: textRule,
 });
 
+export type CreateProduct = z.infer<typeof createProductSchema>;
+
 export const updateProductSchema = z.strictObject({
     title: textRule.optional(),
     description: textRule.optional(),
@@ -64,12 +65,12 @@ export const updateProductSchema = z.strictObject({
     imgAltText: textRule.optional(),
 });
 
-/** @param {unknown} data */
-export function postProductValidation(data) {
+export type UpdateProduct = z.infer<typeof updateProductSchema>;
+
+export function postProductValidation(data: unknown): CreateProduct {
     return createProductSchema.parse(data);
 }
 
-/** @param {unknown} data */
-export function patchProductValidation(data) {
+export function patchProductValidation(data: unknown): UpdateProduct {
     return updateProductSchema.parse(data);
 }

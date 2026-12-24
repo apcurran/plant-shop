@@ -6,7 +6,7 @@ import { z } from "zod";
 import {
     postProductValidation,
     patchProductValidation,
-} from "../products-validation.js";
+} from "../products-validation.ts";
 
 const validExtraInfo = [{ size: 4, price: 15 }];
 

@@ -2,7 +2,7 @@ import { db } from "../../db/index.js";
 import {
     postProductValidation,
     patchProductValidation,
-} from "../validation/products-validation.js";
+} from "../validation/products-validation.ts";
 import { streamUploadToCloudinary } from "../../util/stream-upload-to-cloudinary.js";
 
 /**
