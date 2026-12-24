@@ -34,7 +34,7 @@ Formatting and lint fixes run automatically via hooks after each edit; don't run
 
 - ESM with explicit file extensions in imports, matching the real file (`.ts` or `.js`). `tsc` doesn't flag a stale `.js` path to a renamed file, but Node crashes on it
 - Use `import type` for imports only used as types
-- Prefer function declarations (`function foo() {}`) for named functions; use arrow functions only where needed, such as inline callbacks
+- Prefer function declarations (`function foo() {}`) for named functions; use arrow functions only where needed
 - kebab-case filenames on server; PascalCase component files on client
 - `.ts` files: type annotations in code, JSDoc for descriptions only. Unconverted `.js` files: keep JSDoc types (`import("express").Request`, etc.)
 - Validation errors and multer/invalid-upload errors return 400
