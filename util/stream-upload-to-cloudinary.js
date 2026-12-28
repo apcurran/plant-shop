@@ -1,6 +1,6 @@
 import { Readable } from "stream";
 
-import { cloudinary } from "../util/cloudinary.js";
+import { cloudinary } from "./cloudinary.ts";
 
 export function streamUploadToCloudinary(imgFile, folderPath) {
     return new Promise((resolve, reject) => {
