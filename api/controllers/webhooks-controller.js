@@ -1,5 +1,5 @@
 import { db } from "../../db/index.js";
-import { stripe } from "../../util/stripe-client.js";
+import { stripe } from "../../util/stripe-client.ts";
 import {
     fulfillCheckout,
     OrderNotLinkedError,

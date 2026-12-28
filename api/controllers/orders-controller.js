@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 
 import { db } from "../../db/index.js";
-import { stripe } from "../../util/stripe-client.js";
+import { stripe } from "../../util/stripe-client.ts";
 import { cloudinary } from "../../util/cloudinary.js";
 import { prepareLineItems } from "../../util/prepare-line-items.js";
 import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
