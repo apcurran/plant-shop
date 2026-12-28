@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 
-import { db } from "../../db/index.js";
+import { db } from "../../db/index.ts";
 import {
     signupValidation,
     loginValidation,

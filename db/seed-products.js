@@ -16,7 +16,7 @@
  * Usage (from project root):
  *   node --env-file=.env db/seed-products.js
  */
-import { db } from "./index.js";
+import { db } from "./index.ts";
 
 const products = [
     {
