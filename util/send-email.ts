@@ -1,7 +1,12 @@
 import nodemailer from "nodemailer";
+import { requireEnv } from "./require-env.ts";
 
-export async function sendResetLink(id, userEmail) {
+export async function sendResetLink(
+    id: string,
+    userEmail: string,
+): Promise<void> {
     try {
+        const clientUrl = requireEnv("CLIENT_URL");
         const transporter = nodemailer.createTransport({
             host: "smtp.ethereal.email",
             port: 587,
@@ -17,7 +22,7 @@ export async function sendResetLink(id, userEmail) {
             subject: "Password Reset",
             text: "Password Reset Link",
             html: `
-                <p>To reset your password, please click on this link: <a href="${process.env.CLIENT_URL}/auth/reset-password/${id}">Reset Password</a></p>
+                <p>To reset your password, please click on this link: <a href="${clientUrl}/auth/reset-password/${id}">Reset Password</a></p>
             `,
         });
 

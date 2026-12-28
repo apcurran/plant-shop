@@ -9,7 +9,7 @@ import {
     forgotPasswordValidation,
     resetPasswordValidation,
 } from "../validation/auth-validation.ts";
-import { sendResetLink } from "../../util/send-email.js";
+import { sendResetLink } from "../../util/send-email.ts";
 
 /**
  * @param {import("express").Request} req
