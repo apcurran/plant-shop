@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { prepareLineItems } from "../prepare-line-items.js";
+import { prepareLineItems } from "../prepare-line-items.ts";
 
 describe("prepareLineItems", () => {
     test("maps db items to Stripe line items with size and image", () => {

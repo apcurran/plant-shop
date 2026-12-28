@@ -1,9 +1,15 @@
-/**
- * @param {Array<{ title: string, size?: number | null, imageUrl?: string | null, unitAmount: number, productQuantity: number }>} itemsFromDbArr - Cart items with prices from the db (unit amount in cents)
- * @returns {Array<object>} - Line items ready for the Stripe API
- */
-export function prepareLineItems(itemsFromDbArr) {
-    return itemsFromDbArr.map((item) => ({
+import type Stripe from "stripe";
+
+import type { OrderItem } from "../types/order-item.ts";
+
+type LineItem = NonNullable<
+    Stripe.Checkout.SessionCreateParams["line_items"]
+>[number];
+
+export function prepareLineItems(
+    itemsFromDbArr: Omit<OrderItem, "productId" | "productExtraInfoId">[],
+): LineItem[] {
+    return itemsFromDbArr.map((item): LineItem => ({
         price_data: {
             currency: "usd",
             product_data: {

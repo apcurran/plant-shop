@@ -4,6 +4,7 @@ export type OrderItem = {
     productQuantity: number;
     title: string;
     size: number | null;
+    /** Price in cents */
     unitAmount: number;
     imageUrl: string | null;
 };
