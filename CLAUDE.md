@@ -9,7 +9,7 @@ Express serves the built client (`client/build`) in production (Dokku).
 - `api/routes/` → `api/controllers/` → `db/` — routes stay thin; logic lives in controllers
 - `api/middleware/` — `verify-auth`, `verify-admin` (JWT)
 - `api/validation/` — request schemas per resource (Zod v4: `z.strictObject`, sync `parse`; `ZodError` → 400 via `format-validation-error.ts`)
-- `db/` — pg-promise instance (`index.js`), `db-schema.sql`, seed script; raw SQL, no ORM
+- `db/` — pg-promise instance (`index.ts`), `db-schema.sql`, seed script; raw SQL, no ORM
 - `util/` — helpers (Cloudinary upload, email, order totals, Stripe line items); tests in `util/__test__/`
 - `client/src/` — `components/{layout,pages}/` (one folder per component with co-located `.css` and `.test.jsx`), `stores/` (Zustand), `utils/`
 - `cypress/e2e/` — end-to-end tests
