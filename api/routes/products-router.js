@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 
 import * as productsController from "../controllers/products-controller.js";
-import { verifyAdmin } from "../middleware/verify-admin.js";
+import { verifyAdmin } from "../middleware/verify-admin.ts";
 
 const router = express.Router();
 
