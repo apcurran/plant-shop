@@ -3,7 +3,7 @@ import { stripe } from "../../util/stripe-client.ts";
 import {
     fulfillCheckout,
     OrderNotLinkedError,
-} from "../../util/fulfill-checkout.js";
+} from "../../util/fulfill-checkout.ts";
 
 /**
  * Receives Stripe events. Needs the raw request body (Buffer) for signature

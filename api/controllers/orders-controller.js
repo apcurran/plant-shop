@@ -9,7 +9,7 @@ import { calcOrderTotal } from "../../util/calc-order-total.ts";
 import {
     fulfillCheckout,
     OrderNotLinkedError,
-} from "../../util/fulfill-checkout.js";
+} from "../../util/fulfill-checkout.ts";
 import {
     createCheckoutSessionValidation,
     verifyCheckoutValidation,
