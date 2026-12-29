@@ -1,15 +1,23 @@
+import type { ITask } from "pg-promise";
+
+import type { OrderItem } from "../types/order-item.ts";
+import type { CreateCheckoutSession } from "../api/validation/orders-validation.ts";
+
 export async function saveOrderInfoToDb(
-    itemsInfoFromDb,
-    userId,
-    paymentTotal,
-    shippingAddress,
-    currDate,
-    currTask,
-) {
+    itemsInfoFromDb: Pick<
+        OrderItem,
+        "productId" | "productExtraInfoId" | "productQuantity"
+    >[],
+    userId: number,
+    paymentTotal: number,
+    shippingAddress: CreateCheckoutSession["userData"],
+    currDate: Date,
+    currTask: ITask<{}>,
+): Promise<number> {
     return currTask.tx("order-info-transaction", async (currTx) => {
         // Save order to app_user_order table (returning the order_id)
         const insertedOrderId = (
-            await currTx.one(
+            await currTx.one<{ order_id: number }>(
                 `
                 INSERT INTO app_user_order
                     (user_id, total_cost, street, city, state, zip, created_at)

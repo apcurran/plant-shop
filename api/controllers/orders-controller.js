@@ -4,7 +4,7 @@ import { db } from "../../db/index.ts";
 import { stripe } from "../../util/stripe-client.ts";
 import { cloudinary } from "../../util/cloudinary.ts";
 import { prepareLineItems } from "../../util/prepare-line-items.ts";
-import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.js";
+import { saveOrderInfoToDb } from "../../util/save-order-info-to-db.ts";
 import { calcOrderTotal } from "../../util/calc-order-total.ts";
 import {
     fulfillCheckout,
