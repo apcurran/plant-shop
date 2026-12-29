@@ -3,7 +3,7 @@ import {
     postProductValidation,
     patchProductValidation,
 } from "../validation/products-validation.ts";
-import { streamUploadToCloudinary } from "../../util/stream-upload-to-cloudinary.js";
+import { streamUploadToCloudinary } from "../../util/stream-upload-to-cloudinary.ts";
 
 /**
  * @param {import("express").Request} req
