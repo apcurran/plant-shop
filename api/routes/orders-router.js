@@ -1,7 +1,7 @@
 import express from "express";
 
 import * as ordersController from "../controllers/orders-controller.js";
-import { verifyAuth } from "../middleware/verify-auth.js";
+import { verifyAuth } from "../middleware/verify-auth.ts";
 
 const router = express.Router();
 
