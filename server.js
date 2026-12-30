@@ -5,10 +5,10 @@ import helmet from "helmet";
 import multer from "multer";
 import { z } from "zod";
 
-import productsRouter from "./api/routes/products-router.js";
-import authRouter from "./api/routes/auth-router.js";
-import ordersRouter from "./api/routes/orders-router.js";
-import webhooksRouter from "./api/routes/webhooks-router.js";
+import productsRouter from "./api/routes/products-router.ts";
+import authRouter from "./api/routes/auth-router.ts";
+import ordersRouter from "./api/routes/orders-router.ts";
+import webhooksRouter from "./api/routes/webhooks-router.ts";
 import { formatValidationError } from "./api/validation/format-validation-error.ts";
 
 const PORT = process.env.PORT || 5000;
