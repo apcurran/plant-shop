@@ -1,3 +1,4 @@
+import type { Request, Response, NextFunction } from "express";
 import Stripe from "stripe";
 
 import { db } from "../../db/index.ts";
@@ -20,7 +21,11 @@ import {
  * @param {import("express").Response} res
  * @param {import("express").NextFunction} next
  */
-export async function getOrderHistory(req, res, next) {
+export async function getOrderHistory(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     const userId = req.user._id;
 
     try {
@@ -103,7 +108,11 @@ export async function getOrderHistory(req, res, next) {
  * @param {import("express").Response} res
  * @param {import("express").NextFunction} next
  */
-export async function postCreateCheckoutSession(req, res, next) {
+export async function postCreateCheckoutSession(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { userData, items } = createCheckoutSessionValidation(req.body);
         const userId = req.user._id;
@@ -222,7 +231,11 @@ export async function postCreateCheckoutSession(req, res, next) {
  * @param {import("express").Response} res
  * @param {import("express").NextFunction} next
  */
-export async function postVerifyCheckout(req, res, next) {
+export async function postVerifyCheckout(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { sessionId } = verifyCheckoutValidation(req.body);
 
