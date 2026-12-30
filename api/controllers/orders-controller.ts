@@ -16,6 +16,28 @@ import {
     verifyCheckoutValidation,
 } from "../validation/orders-validation.ts";
 
+type OrderRow = {
+    orderId: number;
+    totalCost: string;
+    createdAt: Date;
+    stripePaymentId: string | null;
+};
+
+type OrderItemRow = {
+    orderId: number;
+    title: string;
+    category: string;
+    productId: number;
+    size: number;
+    price: string;
+    productQty: number;
+    productExtraInfoId: number;
+    publicId: string;
+    altText: string;
+    width: number;
+    height: number;
+};
+
 export async function getOrderHistory(
     req: Request,
     res: Response,
@@ -30,7 +52,7 @@ export async function getOrderHistory(
     try {
         const formattedOrders = await db.task(async (currTask) => {
             // Only paid orders; abandoned checkouts stay hidden
-            const ordersArr = await currTask.manyOrNone(
+            const ordersArr = await currTask.manyOrNone<OrderRow>(
                 `
                 SELECT
                     app_user_order.order_id AS "orderId",
@@ -51,7 +73,7 @@ export async function getOrderHistory(
 
             // One query for every order's items (a task holds one
             // connection, so queries must not run in parallel on it)
-            const orderItemsArr = await currTask.manyOrNone(
+            const orderItemsArr = await currTask.manyOrNone<OrderItemRow>(
                 `
                     SELECT
                         app_user_order_item.order_id AS "orderId",
