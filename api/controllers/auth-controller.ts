@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
+import type { Request, Response, NextFunction } from "express";
 
 import { db } from "../../db/index.ts";
 import {
@@ -10,13 +11,15 @@ import {
     resetPasswordValidation,
 } from "../validation/auth-validation.ts";
 import { sendResetLink } from "../../util/send-email.ts";
+import { requireEnv } from "../../util/require-env.ts";
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function postSignup(req, res, next) {
+const tokenSecret = requireEnv("TOKEN_SECRET");
+
+export async function postSignup(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { firstName, lastName, email, password } = signupValidation(
             req.body,
@@ -35,6 +38,7 @@ export async function postSignup(req, res, next) {
         if (emailExists) {
             return res.status(400).json({ error: "Email already exists." });
         }
+
         // utilize pg-promise task to re-use db connection
         await db.task(async (currTask) => {
             // Hash password
@@ -57,7 +61,7 @@ export async function postSignup(req, res, next) {
         });
     } catch (err) {
         // race condition check
-        if (err.code === "23505") {
+        if (err instanceof Error && "code" in err && err.code === "23505") {
             return res.status(400).json({ error: "Email already exists." });
         }
 
@@ -65,12 +69,11 @@ export async function postSignup(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function postLogin(req, res, next) {
+export async function postLogin(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { email, password } = loginValidation(req.body);
         const user = await db.oneOrNone(
@@ -106,7 +109,7 @@ export async function postLogin(req, res, next) {
                 firstName: user.firstName,
                 isAdmin: user.isAdmin,
             },
-            process.env.TOKEN_SECRET,
+            tokenSecret,
             {
                 expiresIn: "1h",
             },
@@ -126,12 +129,11 @@ export async function postLogin(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function postForgot(req, res, next) {
+export async function postForgot(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         // Validate incoming data first
         const { email } = forgotPasswordValidation(req.body);
@@ -179,12 +181,11 @@ export async function postForgot(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function patchResetPassword(req, res, next) {
+export async function patchResetPassword(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         // Get tempId from client req
         const { tempId, newPassword } = resetPasswordValidation(req.body);
