@@ -69,6 +69,15 @@ export async function postSignup(
     }
 }
 
+type LoginRow = {
+    userId: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    isAdmin: boolean;
+};
+
 export async function postLogin(
     req: Request,
     res: Response,
@@ -76,7 +85,7 @@ export async function postLogin(
 ) {
     try {
         const { email, password } = loginValidation(req.body);
-        const user = await db.oneOrNone(
+        const user = await db.oneOrNone<LoginRow>(
             `
             SELECT
                 user_id AS "userId",
@@ -140,7 +149,7 @@ export async function postForgot(
 
         await db.task(async (currTask) => {
             // Get user from db
-            const user = await currTask.oneOrNone(
+            const user = await currTask.oneOrNone<{ firstName: string }>(
                 `
                 SELECT first_name AS "firstName"
                 FROM app_user
@@ -195,7 +204,9 @@ export async function patchResetPassword(
         const resetSuccess = await db.tx(async (currTransaction) => {
             // Consume the reset token. If no row is returned, the token is
             // invalid, expired, or has already been used.
-            const userRequest = await currTransaction.oneOrNone(
+            const userRequest = await currTransaction.oneOrNone<{
+                email: string;
+            }>(
                 `
                 DELETE FROM app_user_password_requests
                 WHERE temp_id = $<tempId> AND
