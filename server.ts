@@ -1,4 +1,8 @@
-import express from "express";
+import express, {
+    type Request,
+    type Response,
+    type NextFunction,
+} from "express";
 import path from "path";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -78,21 +82,23 @@ app.use("/api/orders", ordersRouter);
 
 // General server error handling
 // eslint-disable-next-line no-unused-vars
-app.use((err, req, res, next) => {
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     console.error(err);
 
     if (err instanceof z.ZodError) {
         return res.status(400).json({ error: formatValidationError(err) });
     }
 
+    const errMsg = err instanceof Error ? err.message : String(err);
+
     if (
         err instanceof multer.MulterError ||
-        err.message === "Only JPEG, PNG, WebP, and AVIF images are allowed."
+        errMsg === "Only JPEG, PNG, WebP, and AVIF images are allowed."
     ) {
-        return res.status(400).json({ error: err.message });
+        return res.status(400).json({ error: errMsg });
     }
 
-    const message = isDev ? err.message : "Internal server error";
+    const message = isDev ? errMsg : "Internal server error";
 
     return res.status(500).json({ error: message });
 });

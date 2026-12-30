@@ -22,7 +22,7 @@ describe("signupValidation", () => {
         assert.deepEqual(signupValidation(validSignup), validSignup);
     });
 
-    test("rejects with a ZodError (mapped to 400 by server.js)", () => {
+    test("rejects with a ZodError (mapped to 400 by server.ts)", () => {
         assert.throws(
             () => signupValidation({ ...validSignup, email: "nope" }),
             z.ZodError,

@@ -10,7 +10,7 @@ import {
 
 /**
  * Receives Stripe events. Needs the raw request body (Buffer) for signature
- * verification, so it's mounted before express.json() in server.js.
+ * verification, so it's mounted before express.json() in server.ts.
  *
  * Responds 2xx once handled so Stripe stops retrying; errors respond 500 so
  * Stripe retries later.

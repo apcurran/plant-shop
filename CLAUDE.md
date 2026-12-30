@@ -5,7 +5,7 @@ Express serves the built client (`client/build`) in production (Dokku).
 
 ## Structure
 
-- `server.js` — Express entry (helmet, rate limiting, routers, static client)
+- `server.ts` — Express entry (helmet, rate limiting, routers, static client)
 - `api/routes/` → `api/controllers/` → `db/` — routes stay thin; logic lives in controllers
 - `api/middleware/` — `verify-auth`, `verify-admin` (JWT)
 - `api/validation/` — request schemas per resource (Zod v4: `z.strictObject`, sync `parse`; `ZodError` → 400 via `format-validation-error.ts`)

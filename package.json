@@ -6,7 +6,7 @@
     },
     "type": "module",
     "description": "",
-    "main": "server.js",
+    "main": "server.ts",
     "scripts": {
         "test": "node --test \"util/**/*.test.{js,ts}\" \"api/**/*.test.{js,ts}\"",
         "test:db": "node --env-file-if-exists=.env --test \"db/**/*.test.{js,ts}\"",
@@ -17,8 +17,8 @@
         "fmt": "oxfmt",
         "fmt:check": "oxfmt --check",
         "typecheck": "tsc",
-        "start": "node --env-file=.env server.js",
-        "dev": "node --watch --env-file=.env server.js",
+        "start": "node --env-file=.env server.ts",
+        "dev": "node --watch --env-file=.env server.ts",
         "heroku-postbuild": "cd client && npm ci --include=dev && npm run build"
     },
     "author": "Alex Curran",
