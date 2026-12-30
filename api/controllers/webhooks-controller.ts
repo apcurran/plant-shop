@@ -1,3 +1,6 @@
+import type { Request, Response, NextFunction } from "express";
+import type { Stripe } from "stripe";
+
 import { db } from "../../db/index.ts";
 import { stripe } from "../../util/stripe-client.ts";
 import {
@@ -11,14 +14,13 @@ import {
  *
  * Responds 2xx once handled so Stripe stops retrying; errors respond 500 so
  * Stripe retries later.
- *
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
  */
-export async function postStripeWebhook(req, res, next) {
-    /** @type {import("stripe").Stripe.Event} */
-    let event;
+export async function postStripeWebhook(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
+    let event: Stripe.Event;
 
     try {
         event = stripe.webhooks.constructEvent(
@@ -27,7 +29,9 @@ export async function postStripeWebhook(req, res, next) {
             process.env.STRIPE_WEBHOOK_SECRET ?? "",
         );
     } catch (err) {
-        console.error(`Stripe webhook signature failed: ${err.message}`);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`Stripe webhook signature failed: ${msg}`);
+
         return res.status(400).json({ error: "Invalid signature." });
     }
 
@@ -49,6 +53,7 @@ export async function postStripeWebhook(req, res, next) {
         // link): acknowledge so Stripe doesn't retry something we can't use
         if (err instanceof OrderNotLinkedError) {
             console.warn(err.message);
+
             return res.json({ received: true });
         }
 

@@ -1,6 +1,6 @@
 import express from "express";
 
-import * as webhooksController from "../controllers/webhooks-controller.js";
+import * as webhooksController from "../controllers/webhooks-controller.ts";
 
 const router = express.Router();
 
