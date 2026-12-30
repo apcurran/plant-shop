@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
 import Stripe from "stripe";
 
+import type { OrderItem } from "../../types/order-item.ts";
+
 import { db } from "../../db/index.ts";
 import { stripe } from "../../util/stripe-client.ts";
 import { cloudinary } from "../../util/cloudinary.ts";
@@ -124,6 +126,13 @@ export async function getOrderHistory(
     }
 }
 
+type CheckoutItemRow = {
+    title: string;
+    size: number | null;
+    unitAmount: number;
+    publicId: string | null;
+};
+
 export async function postCreateCheckoutSession(
     req: Request,
     res: Response,
@@ -139,11 +148,11 @@ export async function postCreateCheckoutSession(
 
         // DB work only: the connection is released before calling Stripe
         const savedOrder = await db.task(async (currTask) => {
-            let itemsInfoFromDb = [];
+            let itemsInfoFromDb: OrderItem[] = [];
 
             for (let item of items) {
                 const { productId, productExtraInfoId, itemQuantity } = item;
-                const itemInfo = await currTask.oneOrNone(
+                const itemInfo = await currTask.oneOrNone<CheckoutItemRow>(
                     `
                     SELECT
                         product.title,
@@ -208,7 +217,7 @@ export async function postCreateCheckoutSession(
             );
 
             // Prefill the email on the Stripe page (the JWT doesn't carry it)
-            const user = await currTask.oneOrNone(
+            const user = await currTask.oneOrNone<{ email: string }>(
                 "SELECT email FROM app_user WHERE user_id = $<userId>",
                 { userId },
             );
