@@ -1,7 +1,7 @@
 import express from "express";
 import multer from "multer";
 
-import * as productsController from "../controllers/products-controller.js";
+import * as productsController from "../controllers/products-controller.ts";
 import { verifyAdmin } from "../middleware/verify-admin.ts";
 
 const router = express.Router();

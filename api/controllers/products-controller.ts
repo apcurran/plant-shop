@@ -1,3 +1,5 @@
+import type { Request, Response, NextFunction } from "express";
+
 import { db } from "../../db/index.ts";
 import {
     postProductValidation,
@@ -5,12 +7,18 @@ import {
 } from "../validation/products-validation.ts";
 import { streamUploadToCloudinary } from "../../util/stream-upload-to-cloudinary.ts";
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function getProducts(req, res, next) {
+class ProductNotFoundError extends Error {
+    constructor() {
+        super("Product not found.");
+        this.name = "ProductNotFoundError";
+    }
+}
+
+export async function getProducts(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const products = await db.many(`
             SELECT
@@ -40,12 +48,11 @@ export async function getProducts(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function getProduct(req, res, next) {
+export async function getProduct(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { productId } = req.params;
         const product = await db.oneOrNone(
@@ -96,12 +103,11 @@ export async function getProduct(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function getProductsByCategory(req, res, next) {
+export async function getProductsByCategory(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { q } = req.query;
         const products = await db.manyOrNone(
@@ -135,12 +141,11 @@ export async function getProductsByCategory(req, res, next) {
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function postProduct(req, res, next) {
+export async function postProduct(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     const imgFile = req.file;
 
     try {
@@ -167,7 +172,7 @@ export async function postProduct(req, res, next) {
         await db.tx("add-product-transaction", async (currTx) => {
             // Save to product table (returning the product_id)
             const insertedProductId = (
-                await currTx.one(
+                await currTx.one<{ product_id: number }>(
                     `
                 INSERT INTO product
                     (title, description, category)
@@ -214,12 +219,11 @@ export async function postProduct(req, res, next) {
     res.status(201).json({ msg: "Product information added." });
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function patchProduct(req, res, next) {
+export async function patchProduct(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     const { productId } = req.params;
     const imgFile = req.file ?? null;
 
@@ -262,9 +266,7 @@ export async function patchProduct(req, res, next) {
             );
 
             if (productResult.rowCount === 0) {
-                const err = new Error("Product not found.");
-                err.status = 404;
-                throw err;
+                throw new ProductNotFoundError();
             }
 
             for (let { size, price, productExtraInfoId } of productExtraInfo) {
@@ -303,18 +305,21 @@ export async function patchProduct(req, res, next) {
             );
         });
     } catch (err) {
+        if (err instanceof ProductNotFoundError) {
+            return res.status(404).json({ msg: "Product not found" });
+        }
+
         return next(err);
     }
 
     res.status(200).json({ msg: "Product information updated." });
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
-export async function deleteProduct(req, res, next) {
+export async function deleteProduct(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) {
     try {
         const { productId } = req.params;
 
