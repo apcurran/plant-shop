@@ -16,16 +16,15 @@ import {
     verifyCheckoutValidation,
 } from "../validation/orders-validation.ts";
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
 export async function getOrderHistory(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
+    if (!req.user) {
+        return res.status(401).json({ error: "Access denied." });
+    }
+
     const userId = req.user._id;
 
     try {
@@ -103,17 +102,16 @@ export async function getOrderHistory(
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
 export async function postCreateCheckoutSession(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
     try {
+        if (!req.user) {
+            return res.status(401).json({ error: "Access denied." });
+        }
+
         const { userData, items } = createCheckoutSessionValidation(req.body);
         const userId = req.user._id;
 
@@ -226,17 +224,16 @@ export async function postCreateCheckoutSession(
     }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @param {import("express").NextFunction} next
- */
 export async function postVerifyCheckout(
     req: Request,
     res: Response,
     next: NextFunction,
 ) {
     try {
+        if (!req.user) {
+            return res.status(401).json({ error: "Access denied." });
+        }
+
         const { sessionId } = verifyCheckoutValidation(req.body);
 
         let result;
