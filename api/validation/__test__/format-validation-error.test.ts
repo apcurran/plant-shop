@@ -3,14 +3,11 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import { formatValidationError } from "../format-validation-error.ts";
 
-/**
- * @param {z.ZodType} schema
- * @param {unknown} data
- */
-function errorFor(schema, data) {
+function errorFor(schema: z.ZodType, data: unknown) {
     const result = schema.safeParse(data);
     assert.equal(result.success, false);
-    return /** @type {z.ZodError} */ (result.error);
+
+    return result.error;
 }
 
 describe("formatValidationError", () => {
