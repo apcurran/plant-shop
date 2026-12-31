@@ -1,5 +1,3 @@
-import type { Stripe } from "stripe";
-
 /** Thrown when a Checkout Session isn't linked to one of our orders */
 export class OrderNotLinkedError extends Error {
     constructor(sessionId: string) {
@@ -8,8 +6,21 @@ export class OrderNotLinkedError extends Error {
     }
 }
 
+export type CheckoutSessionInfo = {
+    client_reference_id: string | null;
+    metadata: Record<string, string> | null;
+    payment_status: string;
+    payment_intent: string | { id: string } | null;
+};
+
 type FulfillDeps = {
-    stripe: Stripe;
+    stripe: {
+        checkout: {
+            sessions: {
+                retrieve: (id: string) => Promise<CheckoutSessionInfo>;
+            };
+        };
+    };
     db: { none: (query: string, values?: object) => Promise<null> };
 };
 

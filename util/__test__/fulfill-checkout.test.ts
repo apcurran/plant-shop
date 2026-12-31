@@ -1,24 +1,31 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+
 import { fulfillCheckout, OrderNotLinkedError } from "../fulfill-checkout.ts";
+import type { CheckoutSessionInfo } from "../fulfill-checkout.ts";
 
 /** Fake Stripe client that returns the given session from retrieve() */
-function fakeStripe(session) {
+function fakeStripe(session: CheckoutSessionInfo) {
     return {
         checkout: {
             sessions: {
-                retrieve: async (id) => ({ id, ...session }),
+                retrieve: async (id: string) => ({ id, ...session }),
             },
         },
     };
 }
 
+type DbCall = {
+    query: string;
+    values?: object;
+};
+
 /** Fake db that records each none() call */
 function fakeDb() {
-    const calls = [];
+    const calls: DbCall[] = [];
     return {
         calls,
-        none: async (query, values) => {
+        none: async (query: string, values?: object) => {
             calls.push({ query, values });
             return null;
         },
@@ -59,7 +66,10 @@ describe("fulfillCheckout", () => {
             db,
         });
 
-        assert.equal(db.calls[0].values.paymentIntentId, "pi_456");
+        assert.deepEqual(db.calls[0].values, {
+            paymentIntentId: "pi_456",
+            orderId: 41,
+        });
     });
 
     test("leaves an unpaid order untouched", async () => {
