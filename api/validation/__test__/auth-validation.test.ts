@@ -54,7 +54,12 @@ describe("signupValidation", () => {
         assert.equal(result.email, "ada@example.com");
     });
 
-    for (const field of ["firstName", "lastName", "email", "password"]) {
+    for (const field of [
+        "firstName",
+        "lastName",
+        "email",
+        "password",
+    ] as const) {
         test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...data } = validSignup;
             assert.throws(() => signupValidation(data));
@@ -96,7 +101,7 @@ describe("signupValidation", () => {
         for (const email of ["not-an-email", "a@", "@b.com", "a b@c.com"]) {
             assert.throws(
                 () => signupValidation({ ...validSignup, email }),
-                undefined,
+                z.ZodError,
                 email,
             );
         }
