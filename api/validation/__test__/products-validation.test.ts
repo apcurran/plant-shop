@@ -3,6 +3,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
+
 import {
     postProductValidation,
     patchProductValidation,
@@ -21,9 +22,8 @@ const validProduct = {
 /**
  * Run items through postProductValidation the way the form sends them
  * (a JSON string field) and return the parsed productExtraInfo.
- * @param {unknown} items
  */
-const postExtraInfo = (items) =>
+const postExtraInfo = (items: unknown) =>
     postProductValidation({
         ...validProduct,
         productExtraInfo: JSON.stringify(items),
@@ -31,18 +31,15 @@ const postExtraInfo = (items) =>
 
 /**
  * Same as postExtraInfo, via patchProductValidation.
- * @param {unknown} items
  */
-const patchExtraInfo = (items) =>
+const patchExtraInfo = (items: unknown) =>
     patchProductValidation({ productExtraInfo: JSON.stringify(items) })
         .productExtraInfo;
 
 /**
  * Assert `fn` throws a ZodError whose first issue is on `path`.
- * @param {() => unknown} fn
- * @param {(string | number)[]} path
  */
-function assertIssueAt(fn, path) {
+function assertIssueAt(fn: () => unknown, path: (string | number)[]) {
     assert.throws(fn, (err) => {
         assert.ok(err instanceof z.ZodError);
         assert.deepEqual(err.issues[0].path, path);
@@ -72,7 +69,13 @@ describe("postProductValidation", () => {
         assert.equal(result.imgAltText, "A pothos in a pot");
     });
 
-    for (const field of Object.keys(validProduct)) {
+    for (const field of [
+        "title",
+        "description",
+        "category",
+        "productExtraInfo",
+        "imgAltText",
+    ] as const) {
         test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...data } = validProduct;
             assert.throws(() => postProductValidation(data));
@@ -95,7 +98,7 @@ describe("postProductValidation", () => {
             assert.throws(
                 () =>
                     postProductValidation({ ...validProduct, [field]: "   " }),
-                undefined,
+                z.ZodError,
                 field,
             );
         }
@@ -150,7 +153,7 @@ describe("postProductValidation: productExtraInfo items", () => {
         for (const size of [0, -4, 4.5]) {
             assert.throws(
                 () => postExtraInfo([{ size, price: 15 }]),
-                undefined,
+                z.ZodError,
                 `size=${size}`,
             );
         }
@@ -160,7 +163,7 @@ describe("postProductValidation: productExtraInfo items", () => {
         for (const price of [0, -1]) {
             assert.throws(
                 () => postExtraInfo([{ size: 4, price }]),
-                undefined,
+                z.ZodError,
                 `price=${price}`,
             );
         }
@@ -224,7 +227,7 @@ describe("patchProductValidation", () => {
         ]) {
             assert.throws(
                 () => patchProductValidation({ [field]: "" }),
-                undefined,
+                z.ZodError,
                 field,
             );
         }
@@ -268,7 +271,7 @@ describe("patchProductValidation: productExtraInfo items", () => {
         for (const item of bad) {
             assert.throws(
                 () => patchExtraInfo([item]),
-                undefined,
+                z.ZodError,
                 JSON.stringify(item),
             );
         }
