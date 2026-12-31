@@ -2,6 +2,8 @@
 // Joi -> Zod port). Assertions avoid exact error messages.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
+
 import {
     createCheckoutSessionValidation,
     verifyCheckoutValidation,
@@ -18,14 +20,15 @@ const validItem = { productId: 1, productExtraInfoId: 2, itemQuantity: 3 };
 
 const valid = { userData: validUserData, items: [validItem] };
 
-/** @param {object} userData */
-const withUserData = (userData) => ({
+const withUserData = (userData: object) => ({
     ...valid,
     userData: { ...validUserData, ...userData },
 });
 
-/** @param {object} item */
-const withItem = (item) => ({ ...valid, items: [{ ...validItem, ...item }] });
+const withItem = (item: object) => ({
+    ...valid,
+    items: [{ ...validItem, ...item }],
+});
 
 describe("createCheckoutSessionValidation", () => {
     test("accepts valid input and returns it", () => {
@@ -60,7 +63,7 @@ describe("createCheckoutSessionValidation", () => {
         );
     });
 
-    for (const field of ["street", "city", "state", "zip"]) {
+    for (const field of ["street", "city", "state", "zip"] as const) {
         test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...userData } = validUserData;
             assert.throws(() =>
@@ -102,7 +105,7 @@ describe("createCheckoutSessionValidation", () => {
         for (const zip of ["7870", "787011", "78701-1234", "abcde"]) {
             assert.throws(
                 () => createCheckoutSessionValidation(withUserData({ zip })),
-                undefined,
+                z.ZodError,
                 zip,
             );
         }
@@ -114,7 +117,11 @@ describe("createCheckoutSessionValidation", () => {
         );
     });
 
-    for (const field of ["productId", "productExtraInfoId", "itemQuantity"]) {
+    for (const field of [
+        "productId",
+        "productExtraInfoId",
+        "itemQuantity",
+    ] as const) {
         test(`rejects missing ${field}`, () => {
             const { [field]: _omit, ...item } = validItem;
             assert.throws(() =>
@@ -129,7 +136,7 @@ describe("createCheckoutSessionValidation", () => {
                         createCheckoutSessionValidation(
                             withItem({ [field]: value }),
                         ),
-                    undefined,
+                    z.ZodError,
                     `${field}=${value}`,
                 );
             }
@@ -168,9 +175,12 @@ describe("createCheckoutSessionValidation", () => {
 
 describe("verifyCheckoutValidation", () => {
     test("accepts a Checkout Session id", () => {
-        assert.deepEqual(verifyCheckoutValidation({ sessionId: "cs_test_a1" }), {
-            sessionId: "cs_test_a1",
-        });
+        assert.deepEqual(
+            verifyCheckoutValidation({ sessionId: "cs_test_a1" }),
+            {
+                sessionId: "cs_test_a1",
+            },
+        );
     });
 
     test("rejects a missing or non-session id", () => {
