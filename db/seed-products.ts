@@ -14,11 +14,34 @@
  *   psql "$DATABASE_URL" -f db/db-schema.sql
  *
  * Usage (from project root):
- *   node --env-file=.env db/seed-products.js
+ *   node --env-file=.env db/seed-products.ts
  */
-import { db } from "./index.ts";
+import type { ColumnSet } from "pg-promise";
 
-const products = [
+import { db } from "./index.ts";
+import { requireEnv } from "../util/require-env.ts";
+
+type SeedProduct = {
+    productId: number;
+    title: string;
+    category: string;
+    description: string;
+    img: {
+        productImgId: number;
+        altText: string;
+        width: number;
+        height: number;
+        publicId: string;
+    };
+    extraInfo: {
+        productExtraInfoId: number;
+        size: number;
+        /** Dollars, as DECIMAL text (e.g. "15.00") */
+        price: string;
+    }[];
+};
+
+const products: SeedProduct[] = [
     {
         productId: 4,
         title: "The Pothos Plant",
@@ -387,11 +410,8 @@ const productExtraInfoCs = new pgp.helpers.ColumnSet(
 
 /**
  * Multi-row INSERT that updates every non-key column on primary-key conflict.
- * @param {object[]} rows
- * @param {import("pg-promise").ColumnSet} cs
- * @param {string} pk
  */
-function upsert(rows, cs, pk) {
+function upsert(rows: object[], cs: ColumnSet, pk: string) {
     return (
         pgp.helpers.insert(rows, cs) +
         ` ON CONFLICT (${pk}) DO UPDATE SET ` +
@@ -424,7 +444,7 @@ const productExtraInfoRows = products.flatMap((p) =>
 
 async function seed() {
     // log the target (never the credentials) so it's obvious which DB is being seeded
-    const target = new URL(process.env.DATABASE_URL);
+    const target = new URL(requireEnv("DATABASE_URL"));
     console.log(
         `Seeding products into database "${target.pathname.slice(1)}" on ${target.hostname}...`,
     );
@@ -462,7 +482,8 @@ async function seed() {
 try {
     await seed();
 } catch (err) {
-    console.error("Seed failed, transaction rolled back:", err.message);
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("Seed failed, transaction rolled back:", errMsg);
     process.exitCode = 1;
 } finally {
     await db.$pool.end();
